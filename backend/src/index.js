@@ -20,7 +20,7 @@ async function bootstrap() {
 
   const io = new SocketIOServer(server, {
     cors: {
-      origin: env.clientUrl.split(',').map((o) => o.trim()),
+      origin: env.clientOrigins,
       methods: ['GET', 'POST'],
       credentials: true,
     },
@@ -29,11 +29,21 @@ async function bootstrap() {
   app.set('io', io);
   registerChatSocket(io);
 
-  server.listen(env.port, () => {
-    console.log(`[Server] ROOMIXA API & Socket.IO listening on http://localhost:${env.port}`);
+  server.listen(env.port, '0.0.0.0', () => {
+    console.log(`[Server] ROOMIXA API & Socket.IO listening on http://0.0.0.0:${env.port}`);
   });
 
-  registerGracefulShutdown(server, io);
+  const shutdown = registerGracefulShutdown(server, io);
+
+  process.on('unhandledRejection', (reason) => {
+    console.error('[UnhandledRejection]', reason);
+    shutdown('unhandledRejection');
+  });
+
+  process.on('uncaughtException', (err) => {
+    console.error('[UncaughtException]', err);
+    shutdown('uncaughtException');
+  });
 }
 
 bootstrap().catch((err) => {

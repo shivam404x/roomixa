@@ -1,15 +1,18 @@
-# ROOMIXA Blueprint — Cost-Optimized Startup Deployment (<= ₹1,000/month)
-# Assumes repository root is `flatmate/` (if deploying from parent directory, update rootDir accordingly).
+# ROOMIXA Render Blueprint — Production Deployment Configuration
+# Backend: Render Web Service (Starter plan, Singapore region, Socket.IO enabled)
+# Frontend: Render Static Site (Global CDN, Vite build, React Router rewrite)
 
 services:
   - type: web
     name: roomixa-api
     runtime: node
-    plan: free # Upgrade to starter (~₹600/month) when always-on zero-cold-start is needed
+    plan: starter
+    region: singapore
+    branch: main
     rootDir: backend
-    buildCommand: npm install
+    buildCommand: npm ci
     startCommand: npm start
-    healthCheckPath: /api/health
+    healthCheckPath: /health
     autoDeploy: true
     envVars:
       - key: NODE_ENV
@@ -24,8 +27,12 @@ services:
         generateValue: true
       - key: JWT_EXPIRES_IN
         value: 7d
+      - key: FRONTEND_URL
+        sync: false # Set to primary frontend origin, e.g. https://roomixa-web.onrender.com or https://your-domain.in
+      - key: CLIENT_ORIGIN
+        sync: false # Optional additional allowed CORS origin(s), comma-separated
       - key: CLIENT_URL
-        sync: false # Set to production frontend origin, e.g. https://roomixa.example.com
+        sync: false # Fallback/alias for FRONTEND_URL (used in verification/reset emails)
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: CLOUDINARY_CLOUD_NAME
@@ -60,8 +67,9 @@ services:
   - type: web
     name: roomixa-web
     runtime: static
+    branch: main
     rootDir: frontend
-    buildCommand: npm install && npm run build
+    buildCommand: npm ci && npm run build
     staticPublishPath: dist
     autoDeploy: true
     headers:
@@ -76,9 +84,7 @@ services:
         source: /*
         destination: /index.html
     envVars:
-      - key: VITE_API_URL
-        sync: false # e.g. https://api.roomixa.example.com/api
-      - key: VITE_SOCKET_URL
-        sync: false # e.g. https://api.roomixa.example.com
+      - key: VITE_API_BASE_URL
+        sync: false # e.g. https://roomixa-api.onrender.com or https://api.your-domain.in
       - key: VITE_GOOGLE_CLIENT_ID
         sync: false

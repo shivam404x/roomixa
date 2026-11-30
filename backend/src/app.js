@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import mongoose from 'mongoose';
-import { env } from './config/env.js';
+import { env, hasCloudinary } from './config/env.js';
 import { uploadsDir } from './config/cloudinary.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 
@@ -30,9 +30,17 @@ export function createApp() {
     })
   );
 
+  const allowedOrigins = new Set(env.clientOrigins);
   app.use(
     cors({
-      origin: env.clientUrl.split(',').map((o) => o.trim()),
+      origin(origin, callback) {
+        if (!origin) return callback(null, true);
+        const normalized = origin.trim().replace(/\/+$/, '');
+        if (allowedOrigins.has(normalized)) {
+          return callback(null, true);
+        }
+        return callback(new Error('CORS policy blocked unauthorized origin.'));
+      },
       credentials: true,
     })
   );
@@ -60,17 +68,21 @@ export function createApp() {
 
   app.use('/uploads', express.static(uploadsDir));
 
-  app.get('/api/health', (_req, res) => {
+  const healthHandler = (_req, res) => {
     const dbConnected = mongoose.connection.readyState === 1;
     res.status(dbConnected ? 200 : 503).json({
       success: dbConnected,
       service: 'ROOMIXA API',
       freeForever: true,
       dbState: dbConnected ? 'connected' : 'disconnected',
+      storage: hasCloudinary ? 'cloudinary' : 'local',
       uptimeSeconds: Math.round(process.uptime()),
       timestamp: new Date().toISOString(),
     });
-  });
+  };
+
+  app.get('/health', healthHandler);
+  app.get('/api/health', healthHandler);
 
   app.use('/api', apiLimiter);
   app.use('/api/auth', authLimiter, authRoutes);

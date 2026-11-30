@@ -5,13 +5,41 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
+const rawOriginList = [
+  process.env.FRONTEND_URL,
+  process.env.CLIENT_ORIGIN,
+  process.env.CLIENT_URL,
+]
+  .filter(Boolean)
+  .join(',')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+const defaultDevOrigin = 'http://localhost:5173';
+const clientOrigins =
+  rawOriginList.length > 0
+    ? Array.from(new Set(rawOriginList))
+    : process.env.NODE_ENV === 'production'
+    ? []
+    : [defaultDevOrigin];
+
+const jwtSecret = process.env.JWT_SECRET || 'roomixa_dev_secret_change_in_production_2026';
+if (
+  process.env.NODE_ENV === 'production' &&
+  (!process.env.JWT_SECRET || jwtSecret === 'roomixa_dev_secret_change_in_production_2026')
+) {
+  throw new Error('Production startup blocked: a strong JWT_SECRET environment variable is required.');
+}
+
 export const env = {
   port: Number(process.env.PORT) || 5000,
   nodeEnv: process.env.NODE_ENV || 'development',
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  clientUrl: clientOrigins[0] || defaultDevOrigin,
+  clientOrigins,
   mongodbUri: process.env.MONGODB_URI || '',
   useInMemoryDb: process.env.USE_IN_MEMORY_DB === 'true',
-  jwtSecret: process.env.JWT_SECRET || 'roomixa_dev_secret_change_in_production_2026',
+  jwtSecret,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
   cloudinary: {

@@ -1,6 +1,33 @@
 import axios from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || '/api';
+function resolveBackendEndpoints() {
+  const rawBase = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+  const rawApi = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+  const rawSocket = (import.meta.env.VITE_SOCKET_URL || '').trim().replace(/\/+$/, '');
+
+  if (rawBase) {
+    const cleanSocket = rawBase.replace(/\/api$/, '');
+    return {
+      apiUrl: rawBase.endsWith('/api') ? rawBase : `${cleanSocket}/api`,
+      socketUrl: rawSocket || cleanSocket,
+    };
+  }
+
+  if (rawApi) {
+    const inferredSocket = rawApi.startsWith('http') ? rawApi.replace(/\/api$/, '') : '';
+    return {
+      apiUrl: rawApi,
+      socketUrl: rawSocket || inferredSocket,
+    };
+  }
+
+  return {
+    apiUrl: '/api',
+    socketUrl: rawSocket || '',
+  };
+}
+
+export const { apiUrl: API_URL, socketUrl: SOCKET_ORIGIN } = resolveBackendEndpoints();
 
 export const api = axios.create({
   baseURL: API_URL,
@@ -32,13 +59,7 @@ export function resolveMediaUrl(url) {
   if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
     return url;
   }
-  const explicitOrigin = import.meta.env.VITE_SOCKET_URL || '';
-  const apiOrigin =
-    import.meta.env.VITE_API_URL && import.meta.env.VITE_API_URL.startsWith('http')
-      ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '')
-      : '';
-  const mediaBase = explicitOrigin || apiOrigin;
-  return mediaBase ? `${mediaBase}${url}` : url;
+  return SOCKET_ORIGIN ? `${SOCKET_ORIGIN}${url}` : url;
 }
 
 export const authApi = {

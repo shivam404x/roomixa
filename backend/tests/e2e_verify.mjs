@@ -871,7 +871,13 @@ async function runTests() {
     assert.ok(logsRes.data.logs.some((l) => l.action === 'verification_approved'));
     assert.ok(logsRes.data.logs.some((l) => l.action === 'moderate_society'));
 
-    // 16. Phase 8: Health endpoint metadata & idempotent SIGINT/SIGTERM graceful shutdown
+    // 16. Phase 8 & Prod Audit: /health & /api/health metadata + idempotent SIGINT/SIGTERM graceful shutdown
+    const rootHealthRes = await fetch(`${socketUrl}/health`);
+    const rootHealthData = await rootHealthRes.json();
+    assert.equal(rootHealthRes.status, 200);
+    assert.equal(rootHealthData.dbState, 'connected');
+    assert.equal(typeof rootHealthData.uptimeSeconds, 'number');
+
     const healthAfter = await req('/health');
     assert.equal(healthAfter.status, 200);
     assert.equal(healthAfter.data.dbState, 'connected');

@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
+import { SOCKET_ORIGIN } from '../services/api';
 
 const SocketContext = createContext({ socket: null, onlineUsers: [] });
 
@@ -22,11 +23,7 @@ export function SocketProvider({ children }) {
       return;
     }
 
-    const socketUrl =
-      import.meta.env.VITE_SOCKET_URL ||
-      (import.meta.env.VITE_API_URL && import.meta.env.VITE_API_URL.startsWith('http')
-        ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '')
-        : window.location.origin);
+    const socketUrl = SOCKET_ORIGIN || window.location.origin;
     const s = io(socketUrl, {
       auth: { token },
       transports: ['websocket', 'polling'],
