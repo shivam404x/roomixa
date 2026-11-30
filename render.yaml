@@ -1,0 +1,84 @@
+# ROOMIXA Blueprint — Cost-Optimized Startup Deployment (<= ₹1,000/month)
+# Assumes repository root is `flatmate/` (if deploying from parent directory, update rootDir accordingly).
+
+services:
+  - type: web
+    name: roomixa-api
+    runtime: node
+    plan: free # Upgrade to starter (~₹600/month) when always-on zero-cold-start is needed
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: USE_IN_MEMORY_DB
+        value: "false"
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: CLIENT_URL
+        sync: false # Set to production frontend origin, e.g. https://roomixa.example.com
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: 587
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: EMAIL_FROM
+        value: "ROOMIXA <noreply@roomixa.in>"
+      - key: SMS_PROVIDER_API_KEY
+        sync: false
+      - key: COMPAT_WEIGHT_BUDGET
+        value: 25
+      - key: COMPAT_WEIGHT_LOCATION
+        value: 25
+      - key: COMPAT_WEIGHT_LIFESTYLE
+        value: 20
+      - key: COMPAT_WEIGHT_PROFESSION
+        value: 15
+      - key: COMPAT_WEIGHT_ROOM_PREFS
+        value: 15
+
+  - type: web
+    name: roomixa-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        sync: false # e.g. https://api.roomixa.example.com/api
+      - key: VITE_SOCKET_URL
+        sync: false # e.g. https://api.roomixa.example.com
+      - key: VITE_GOOGLE_CLIENT_ID
+        sync: false

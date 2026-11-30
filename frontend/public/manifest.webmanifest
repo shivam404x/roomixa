@@ -1,0 +1,16 @@
+{
+  "name": "ROOMIXA — Find Your Roommate. Transfer Your Room. Save Brokerage.",
+  "short_name": "ROOMIXA",
+  "description": "100% free roommate discovery and zero-brokerage room transfer platform across India.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

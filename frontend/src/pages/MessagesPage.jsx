@@ -1,0 +1,459 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  Send,
+  Building2,
+  ShieldAlert,
+  Ban,
+  MessageSquare,
+  MapPin,
+  Paperclip,
+} from 'lucide-react';
+import { messageApi, propertyApi, userApi, resolveMediaUrl } from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import { useSocket } from '../context/SocketContext';
+import { useToast } from '../context/ToastContext';
+import { formatINR } from '../data/indianCities';
+import { Modal } from '../components/common/Modal';
+import { ReportModal } from '../components/common/ReportModal';
+
+export function MessagesPage() {
+  const { user, refreshMe } = useAuth();
+  const { socket, onlineUsers } = useSocket();
+  const toast = useToast();
+  const [searchParams] = useSearchParams();
+
+  const [conversations, setConversations] = useState([]);
+  const [activeConv, setActiveConv] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [text, setText] = useState('');
+  const [typingUser, setTypingUser] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareableFlats, setShareableFlats] = useState([]);
+  const [reportOpen, setReportOpen] = useState(false);
+  const bottomRef = useRef(null);
+  const typingTimeout = useRef(null);
+
+  const loadConversations = async () => {
+    try {
+      const { data } = await messageApi.getConversations();
+      const list = data.conversations || [];
+      setConversations(list);
+
+      const paramConvId = searchParams.get('c');
+      if (paramConvId) {
+        const match = list.find((c) => c._id === paramConvId);
+        if (match) setActiveConv(match);
+      } else if (!activeConv && list.length > 0) {
+        setActiveConv(list[0]);
+      }
+    } catch {
+      // handled silently
+    }
+  };
+
+  useEffect(() => {
+    loadConversations();
+  }, [searchParams.get('c')]);
+
+  useEffect(() => {
+    if (!activeConv) return;
+    messageApi
+      .getMessages(activeConv._id)
+      .then((res) => {
+        setMessages(res.data.messages || []);
+        refreshMe();
+        setConversations((prev) =>
+          prev.map((c) => (c._id === activeConv._id ? { ...c, unreadCount: 0 } : c))
+        );
+      })
+      .catch(() => {});
+
+    if (socket) {
+      socket.emit('conversation:join', activeConv._id);
+      return () => socket.emit('conversation:leave', activeConv._id);
+    }
+  }, [activeConv?._id, socket]);
+
+  useEffect(() => {
+    if (!socket) return;
+
+    const onNewMessage = ({ conversationId, message }) => {
+      if (activeConv?._id === conversationId) {
+        setMessages((prev) => {
+          if (prev.some((m) => m._id === message._id)) return prev;
+          return [...prev, message];
+        });
+      } else {
+        loadConversations();
+      }
+    };
+
+    const onTypingStart = ({ conversationId, userId }) => {
+      if (activeConv?._id === conversationId && userId !== user?._id) {
+        setTypingUser(true);
+      }
+    };
+
+    const onTypingStop = ({ conversationId, userId }) => {
+      if (activeConv?._id === conversationId && userId !== user?._id) {
+        setTypingUser(false);
+      }
+    };
+
+    const onRefreshConvs = () => {
+      loadConversations();
+    };
+
+    socket.on('message:new', onNewMessage);
+    socket.on('typing:start', onTypingStart);
+    socket.on('typing:stop', onTypingStop);
+    socket.on('conversation:updated', onRefreshConvs);
+    socket.on('connection:accepted', onRefreshConvs);
+
+    return () => {
+      socket.off('message:new', onNewMessage);
+      socket.off('typing:start', onTypingStart);
+      socket.off('typing:stop', onTypingStop);
+      socket.off('conversation:updated', onRefreshConvs);
+      socket.off('connection:accepted', onRefreshConvs);
+    };
+  }, [socket, activeConv?._id, user?._id]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages.length, typingUser]);
+
+  const handleSend = async (e) => {
+    e.preventDefault();
+    if (!text.trim() || !activeConv) return;
+    const body = text.trim();
+    setText('');
+    if (socket) {
+      socket.emit('typing:stop', { conversationId: activeConv._id });
+    }
+    try {
+      const { data } = await messageApi.sendMessage(activeConv._id, {
+        type: 'text',
+        text: body,
+      });
+      setMessages((prev) => {
+        if (prev.some((m) => m._id === data.message._id)) return prev;
+        return [...prev, data.message];
+      });
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to send message.');
+    }
+  };
+
+  const handleTyping = (val) => {
+    setText(val);
+    if (!socket || !activeConv) return;
+    socket.emit('typing:start', { conversationId: activeConv._id });
+    clearTimeout(typingTimeout.current);
+    typingTimeout.current = setTimeout(() => {
+      socket.emit('typing:stop', { conversationId: activeConv._id });
+    }, 1200);
+  };
+
+  const openShareModal = async () => {
+    setShareOpen(true);
+    try {
+      const [mine, all] = await Promise.all([propertyApi.mine(), propertyApi.list({ limit: 8 })]);
+      const combined = [...(mine.data.properties || []), ...(all.data.properties || [])];
+      const unique = Array.from(new Map(combined.map((p) => [p._id, p])).values());
+      setShareableFlats(unique);
+    } catch {
+      setShareableFlats([]);
+    }
+  };
+
+  const sharePropertyInChat = async (propertyId) => {
+    if (!activeConv) return;
+    try {
+      const { data } = await messageApi.sendMessage(activeConv._id, {
+        type: 'property_share',
+        sharedPropertyId: propertyId,
+        text: 'Shared a flat listing with you',
+      });
+      setMessages((prev) => {
+        if (prev.some((m) => m._id === data.message._id)) return prev;
+        return [...prev, data.message];
+      });
+      setShareOpen(false);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to share property.');
+    }
+  };
+
+  const handleBlock = async () => {
+    if (!activeConv?.otherUser) return;
+    if (!window.confirm(`Block ${activeConv.otherUser.fullName}?`)) return;
+    try {
+      await userApi.blockUser(activeConv.otherUser._id);
+      toast.success('User blocked.');
+      setActiveConv(null);
+      loadConversations();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to block user.');
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <div className="grid h-[calc(100vh-8.5rem)] min-h-[540px] overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-soft md:grid-cols-12 dark:border-slate-800 dark:bg-slate-900">
+        {/* Conversations Sidebar */}
+        <aside className="flex flex-col border-b border-slate-200 md:col-span-4 md:border-b-0 md:border-r dark:border-slate-800">
+          <div className="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+            <h1 className="text-lg font-extrabold">Messages</h1>
+            <p className="text-xs text-slate-500">Real-time chat with connections & owners</p>
+          </div>
+
+          <div className="flex-1 overflow-y-auto">
+            {conversations.length === 0 ? (
+              <div className="p-6 text-center text-sm text-slate-500">
+                <MessageSquare className="mx-auto mb-2 h-8 w-8 text-slate-300" />
+                No conversations yet. Connect with a flatmate or message a property owner!
+              </div>
+            ) : (
+              conversations.map((conv) => {
+                const isSelected = activeConv?._id === conv._id;
+                const isOnline = onlineUsers.includes(conv.otherUser?._id);
+                return (
+                  <button
+                    key={conv._id}
+                    onClick={() => setActiveConv(conv)}
+                    className={`flex w-full items-center gap-3 border-b border-slate-100 px-4 py-3.5 text-left transition dark:border-slate-800/70 ${
+                      isSelected
+                        ? 'bg-brand-50/70 dark:bg-brand-950/30'
+                        : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                    }`}
+                  >
+                    <div className="relative shrink-0">
+                      <img
+                        src={
+                          resolveMediaUrl(conv.otherUser?.avatar) ||
+                          `https://ui-avatars.com/api/?name=${encodeURIComponent(conv.otherUser?.fullName || 'U')}&background=f43f5e&color=fff`
+                        }
+                        alt={conv.otherUser?.fullName}
+                        className="h-11 w-11 rounded-2xl object-cover"
+                      />
+                      {isOnline && (
+                        <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white bg-emerald-500 dark:border-slate-900" />
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between">
+                        <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                          {conv.otherUser?.fullName}
+                        </p>
+                        {conv.unreadCount > 0 && (
+                          <span className="rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                            {conv.unreadCount}
+                          </span>
+                        )}
+                      </div>
+                      <p className="truncate text-xs text-slate-500">
+                        {conv.lastMessage?.text || 'Start a conversation...'}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </aside>
+
+        {/* Active Chat Pane */}
+        <section className="flex flex-col md:col-span-8">
+          {activeConv ? (
+            <>
+              {/* Chat Header */}
+              <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
+                <Link
+                  to={`/flatmates/${activeConv.otherUser?._id}`}
+                  className="flex items-center gap-3"
+                >
+                  <img
+                    src={
+                      resolveMediaUrl(activeConv.otherUser?.avatar) ||
+                      `https://ui-avatars.com/api/?name=${encodeURIComponent(activeConv.otherUser?.fullName || 'U')}&background=f43f5e&color=fff`
+                    }
+                    alt={activeConv.otherUser?.fullName}
+                    className="h-10 w-10 rounded-xl object-cover"
+                  />
+                  <div>
+                    <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                      {activeConv.otherUser?.fullName}
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      {onlineUsers.includes(activeConv.otherUser?._id)
+                        ? 'Online now'
+                        : activeConv.otherUser?.city}
+                    </p>
+                  </div>
+                </Link>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => setReportOpen(true)}
+                    className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800"
+                    title="Report user"
+                  >
+                    <ShieldAlert className="h-4 w-4" />
+                  </button>
+                  <button
+                    onClick={handleBlock}
+                    className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800"
+                    title="Block user"
+                  >
+                    <Ban className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Messages Feed */}
+              <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/60 p-5 dark:bg-slate-950/40">
+                {messages.map((m) => {
+                  const isMine = m.sender === user?._id || m.sender?._id === user?._id;
+                  return (
+                    <div
+                      key={m._id}
+                      className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
+                    >
+                      {m.type === 'property_share' && m.sharedProperty ? (
+                        <Link
+                          to={`/flats/${m.sharedProperty._id}`}
+                          className={`max-w-xs overflow-hidden rounded-2xl border shadow-sm transition hover:shadow-md ${
+                            isMine
+                              ? 'border-brand-300 bg-white dark:border-brand-800 dark:bg-slate-900'
+                              : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
+                          }`}
+                        >
+                          <img
+                            src={
+                              resolveMediaUrl(m.sharedProperty.images?.[0]?.url) ||
+                              'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=500&q=80'
+                            }
+                            alt={m.sharedProperty.title}
+                            className="h-28 w-full object-cover"
+                          />
+                          <div className="p-3">
+                            <p className="text-xs font-bold text-brand-600">
+                              {formatINR(m.sharedProperty.monthlyRent)}/mo • {m.sharedProperty.propertyType}
+                            </p>
+                            <p className="line-clamp-1 text-sm font-bold text-slate-900 dark:text-white">
+                              {m.sharedProperty.title}
+                            </p>
+                            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
+                              <MapPin className="h-3 w-3" /> {m.sharedProperty.locality},{' '}
+                              {m.sharedProperty.city}
+                            </p>
+                          </div>
+                        </Link>
+                      ) : (
+                        <div
+                          className={`max-w-md rounded-2xl px-4 py-2.5 text-sm ${
+                            isMine
+                              ? 'rounded-br-sm bg-brand-600 text-white'
+                              : 'rounded-bl-sm border border-slate-200 bg-white text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100'
+                          }`}
+                        >
+                          {m.text}
+                        </div>
+                      )}
+                      <span className="mt-1 text-[10px] text-slate-400">
+                        {new Date(m.createdAt).toLocaleTimeString('en-IN', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </div>
+                  );
+                })}
+                {typingUser && (
+                  <p className="text-xs italic text-slate-400">
+                    {activeConv.otherUser?.fullName?.split(' ')[0]} is typing...
+                  </p>
+                )}
+                <div ref={bottomRef} />
+              </div>
+
+              {/* Composer */}
+              <form
+                onSubmit={handleSend}
+                className="flex items-center gap-2 border-t border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900"
+              >
+                <button
+                  type="button"
+                  onClick={openShareModal}
+                  className="rounded-xl border border-slate-200 p-2.5 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+                  title="Share property listing"
+                >
+                  <Paperclip className="h-4 w-4" />
+                </button>
+                <input
+                  value={text}
+                  onChange={(e) => handleTyping(e.target.value)}
+                  placeholder="Write a message..."
+                  className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
+                >
+                  <Send className="h-4 w-4" /> Send
+                </button>
+              </form>
+            </>
+          ) : (
+            <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
+              <MessageSquare className="h-12 w-12 text-slate-300" />
+              <p className="mt-3 text-base font-bold">Select a conversation</p>
+              <p className="mt-1 text-sm text-slate-500">
+                Or explore flatmates & shared flats to start chatting for free.
+              </p>
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Share Property Modal */}
+      <Modal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        title="Share a Property in Chat"
+        subtitle="Pick a flat listing to attach as a rich preview card."
+      >
+        <div className="max-h-80 space-y-2.5 overflow-y-auto">
+          {shareableFlats.map((p) => (
+            <button
+              key={p._id}
+              onClick={() => sharePropertyInChat(p._id)}
+              className="flex w-full items-center gap-3 rounded-xl border border-slate-200 p-2.5 text-left hover:border-brand-400 dark:border-slate-700"
+            >
+              <Building2 className="h-5 w-5 shrink-0 text-brand-500" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold">{p.title}</p>
+                <p className="text-xs text-slate-500">
+                  {p.locality}, {p.city} • {formatINR(p.monthlyRent)}/mo
+                </p>
+              </div>
+            </button>
+          ))}
+        </div>
+      </Modal>
+
+      {activeConv?.otherUser && (
+        <ReportModal
+          open={reportOpen}
+          onClose={() => setReportOpen(false)}
+          targetType="user"
+          targetId={activeConv.otherUser._id}
+          targetLabel={activeConv.otherUser.fullName}
+        />
+      )}
+    </div>
+  );
+}
