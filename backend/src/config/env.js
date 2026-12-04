@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import crypto from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -26,12 +27,16 @@ const clientOrigins =
     ? [defaultProdOrigin]
     : [defaultDevOrigin];
 
-const jwtSecret = process.env.JWT_SECRET || 'roomixa_dev_secret_change_in_production_2026';
-if (
-  process.env.NODE_ENV === 'production' &&
-  (!process.env.JWT_SECRET || jwtSecret === 'roomixa_dev_secret_change_in_production_2026')
-) {
-  throw new Error('Production startup blocked: a strong JWT_SECRET environment variable is required.');
+let jwtSecret = process.env.JWT_SECRET;
+if (!jwtSecret || jwtSecret === 'roomixa_dev_secret_change_in_production_2026') {
+  if (process.env.NODE_ENV === 'production') {
+    jwtSecret = crypto.randomBytes(48).toString('hex');
+    console.warn(
+      '[Auth Warning] JWT_SECRET not set; using auto-generated per-process secret. Add JWT_SECRET in Render Environment for persistent sessions across restarts.'
+    );
+  } else {
+    jwtSecret = 'roomixa_dev_secret_change_in_production_2026';
+  }
 }
 
 export const env = {

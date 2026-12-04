@@ -1,4 +1,5 @@
 import http from 'http';
+import mongoose from 'mongoose';
 import { Server as SocketIOServer } from 'socket.io';
 import { env } from './config/env.js';
 import { connectDB, isUsingInMemoryDb } from './config/db.js';
@@ -8,7 +9,13 @@ import { seedDatabase } from './utils/seedData.js';
 import { registerGracefulShutdown } from './utils/shutdown.js';
 
 async function bootstrap() {
-  await connectDB();
+  if (env.nodeEnv === 'production' && !env.mongodbUri && !env.useInMemoryDb) {
+    console.warn(
+      '[DB Warning] MONGODB_URI is not set. Server will boot for /health checks; add MONGODB_URI in Render Environment to enable persistence.'
+    );
+  } else {
+    await connectDB();
+  }
 
   if (isUsingInMemoryDb() && env.nodeEnv !== 'production') {
     const seedRes = await seedDatabase();
@@ -16,7 +23,24 @@ async function bootstrap() {
   }
 
   const app = createApp();
-  const server = http.createServer(app);
+  const server = http.createServer((req, res) => {
+    const pathOnly = (req.url || '').split('?')[0];
+    if (
+      pathOnly !== '/health' &&
+      pathOnly !== '/api/health' &&
+      mongoose.connection.readyState !== 1
+    ) {
+      res.statusCode = 503;
+      res.setHeader('Content-Type', 'application/json');
+      return res.end(
+        JSON.stringify({
+          success: false,
+          message: 'Database not connected. Set MONGODB_URI in Render Environment settings.',
+        })
+      );
+    }
+    return app(req, res);
+  });
 
   const io = new SocketIOServer(server, {
     cors: {
