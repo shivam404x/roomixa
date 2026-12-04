@@ -84,6 +84,16 @@ export function createApp() {
   app.get('/health', healthHandler);
   app.get('/api/health', healthHandler);
 
+  app.use('/api', (_req, res, next) => {
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        success: false,
+        message: 'Database not connected. Add MONGODB_URI in Render Environment settings.',
+      });
+    }
+    return next();
+  });
+
   app.use('/api', apiLimiter);
   app.use('/api/auth', authLimiter, authRoutes);
   app.use('/api/users', userRoutes);

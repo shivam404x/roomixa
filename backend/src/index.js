@@ -1,5 +1,4 @@
 import http from 'http';
-import mongoose from 'mongoose';
 import { Server as SocketIOServer } from 'socket.io';
 import { env } from './config/env.js';
 import { connectDB, isUsingInMemoryDb } from './config/db.js';
@@ -23,24 +22,7 @@ async function bootstrap() {
   }
 
   const app = createApp();
-  const server = http.createServer((req, res) => {
-    const pathOnly = (req.url || '').split('?')[0];
-    if (
-      pathOnly !== '/health' &&
-      pathOnly !== '/api/health' &&
-      mongoose.connection.readyState !== 1
-    ) {
-      res.statusCode = 503;
-      res.setHeader('Content-Type', 'application/json');
-      return res.end(
-        JSON.stringify({
-          success: false,
-          message: 'Database not connected. Set MONGODB_URI in Render Environment settings.',
-        })
-      );
-    }
-    return app(req, res);
-  });
+  const server = http.createServer(app);
 
   const io = new SocketIOServer(server, {
     cors: {

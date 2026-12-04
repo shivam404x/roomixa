@@ -26,6 +26,8 @@ export function AuthPage({ mode: propMode }) {
   const { setSession, refreshMe } = useAuth();
   const toast = useToast();
 
+  const smsOtpEnabledInEnv = !import.meta.env.PROD || import.meta.env.VITE_ENABLE_SMS_OTP === 'true';
+
   const resolvedMode =
     propMode ||
     (location.pathname.includes('signup')
@@ -36,12 +38,17 @@ export function AuthPage({ mode: propMode }) {
       ? 'reset'
       : location.pathname.includes('verify-email')
       ? 'verify'
-      : 'otp');
+      : smsOtpEnabledInEnv
+      ? 'otp'
+      : 'login');
+
+  const initialMode =
+    resolvedMode === 'otp' && !smsOtpEnabledInEnv ? 'login' : resolvedMode;
 
   const [authMethod, setAuthMethod] = useState(
-    resolvedMode === 'otp' || resolvedMode === 'login' ? 'otp' : 'email'
+    initialMode === 'otp' ? 'otp' : 'email'
   );
-  const [mode, setMode] = useState(resolvedMode);
+  const [mode, setMode] = useState(initialMode);
 
   // Mobile OTP state
   const [phone, setPhone] = useState('');
@@ -58,11 +65,12 @@ export function AuthPage({ mode: propMode }) {
   const [verifyState, setVerifyState] = useState({ status: 'idle', message: '' });
 
   useEffect(() => {
-    setMode(resolvedMode);
-    if (resolvedMode === 'signup' || resolvedMode === 'forgot' || resolvedMode === 'reset') {
+    const nextMode = resolvedMode === 'otp' && !smsOtpEnabledInEnv ? 'login' : resolvedMode;
+    setMode(nextMode);
+    if (nextMode === 'signup' || nextMode === 'forgot' || nextMode === 'reset' || nextMode === 'login') {
       setAuthMethod('email');
     }
-  }, [resolvedMode]);
+  }, [resolvedMode, smsOtpEnabledInEnv]);
 
   useEffect(() => {
     if (mode === 'verify' && params.token) {
@@ -326,6 +334,25 @@ export function AuthPage({ mode: propMode }) {
                   ? `We sent a 5-digit verification code to +91 ${phone.replace(/\D/g, '').slice(-10)}.`
                   : 'We will send a 5-digit SMS verification code to get started for free.'}
               </p>
+
+              {!smsOtpEnabledInEnv && (
+                <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+                  <p className="font-semibold">
+                    Live SMS OTP requires a paid SMS gateway (`SMS_PROVIDER_API_KEY`). Use free{' '}
+                    <strong>Email Login</strong> or <strong>Sign Up</strong> right away!
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMethod('email');
+                      setMode('signup');
+                    }}
+                    className="mt-2 font-bold text-brand-700 underline dark:text-brand-300"
+                  >
+                    Switch to Free Email Sign Up →
+                  </button>
+                </div>
+              )}
 
               {!otpSent ? (
                 <form onSubmit={handleRequestOtp} className="mt-6 space-y-4">
