@@ -377,7 +377,7 @@ export function Navbar() {
                 to="/login"
                 className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:border-brand-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               >
-                Login / OTP
+                Login
               </Link>
               <Link
                 to="/room-transfer"

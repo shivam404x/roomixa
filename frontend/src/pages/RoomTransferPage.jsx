@@ -138,7 +138,7 @@ export function RoomTransferPage() {
 
   const openPostModal = () => {
     if (!user) {
-      toast.info('Please verify with mobile OTP or email to post your room transfer.');
+      toast.info('Please sign in with email or Gmail to post your room transfer.');
       navigate('/login');
       return;
     }

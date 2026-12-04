@@ -61,7 +61,7 @@ function AppRoutes() {
         path="/login"
         element={
           <AppShell>
-            <AuthPage mode="otp" />
+            <AuthPage mode="login" />
           </AppShell>
         }
       />

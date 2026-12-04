@@ -690,7 +690,7 @@ export function SettingsPage() {
                     maxLength={10}
                     value={verifyPhone}
                     onChange={(e) => setVerifyPhone(e.target.value.replace(/\D/g, ''))}
-                    placeholder="10-digit Phone (for manual/OTP verification)"
+                    placeholder="10-digit Phone (for verification)"
                     className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-800"
                   />
                 </div>
@@ -698,7 +698,7 @@ export function SettingsPage() {
                   <span>
                     Phone status:{' '}
                     <strong className={user?.isPhoneVerified ? 'text-emerald-600' : 'text-amber-600'}>
-                      {user?.isPhoneVerified ? 'OTP Verified' : 'Pending / Unverified'}
+                      {user?.isPhoneVerified ? 'Verified' : 'Pending / Unverified'}
                     </strong>
                   </span>
                   <span>Student ID verification: {user?.isStudentVerified ? 'Verified' : 'Optional'}</span>

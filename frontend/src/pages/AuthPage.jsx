@@ -2,15 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 import {
-  Phone,
   Mail,
   Lock,
   User,
-  ArrowRight,
   CheckCircle2,
   Loader2,
   ShieldCheck,
-  KeyRound,
   GraduationCap,
 } from 'lucide-react';
 import { authApi } from '../services/api';
@@ -26,8 +23,6 @@ export function AuthPage({ mode: propMode }) {
   const { setSession, refreshMe } = useAuth();
   const toast = useToast();
 
-  const smsOtpEnabledInEnv = !import.meta.env.PROD || import.meta.env.VITE_ENABLE_SMS_OTP === 'true';
-
   const resolvedMode =
     propMode ||
     (location.pathname.includes('signup')
@@ -38,25 +33,11 @@ export function AuthPage({ mode: propMode }) {
       ? 'reset'
       : location.pathname.includes('verify-email')
       ? 'verify'
-      : smsOtpEnabledInEnv
-      ? 'otp'
       : 'login');
 
-  const initialMode =
-    resolvedMode === 'otp' && !smsOtpEnabledInEnv ? 'login' : resolvedMode;
+  const [mode, setMode] = useState(resolvedMode);
 
-  const [authMethod, setAuthMethod] = useState(
-    initialMode === 'otp' ? 'otp' : 'email'
-  );
-  const [mode, setMode] = useState(initialMode);
-
-  // Mobile OTP state
-  const [phone, setPhone] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
-  const [devOtpPreview, setDevOtpPreview] = useState('');
-
-  // Email / Password state
+  // Email / Gmail & Password state
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -65,12 +46,8 @@ export function AuthPage({ mode: propMode }) {
   const [verifyState, setVerifyState] = useState({ status: 'idle', message: '' });
 
   useEffect(() => {
-    const nextMode = resolvedMode === 'otp' && !smsOtpEnabledInEnv ? 'login' : resolvedMode;
-    setMode(nextMode);
-    if (nextMode === 'signup' || nextMode === 'forgot' || nextMode === 'reset' || nextMode === 'login') {
-      setAuthMethod('email');
-    }
-  }, [resolvedMode, smsOtpEnabledInEnv]);
+    setMode(resolvedMode);
+  }, [resolvedMode]);
 
   useEffect(() => {
     if (mode === 'verify' && params.token) {
@@ -90,43 +67,12 @@ export function AuthPage({ mode: propMode }) {
     }
   }, [mode, params.token, refreshMe]);
 
-  const handleRequestOtp = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setDevOtpPreview('');
-    try {
-      const { data } = await authApi.requestOtp(phone);
-      setOtpSent(true);
-      if (data.devOtp) setDevOtpPreview(data.devOtp);
-      toast.success(data.message);
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not send OTP.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleVerifyOtp = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      const { data } = await authApi.verifyOtp(phone, otpCode);
-      setSession(data.token, data.user);
-      toast.success('Mobile verified! Welcome to ROOMIXA.');
-      navigate(data.user.onboardingCompleted ? '/room-transfer' : '/onboarding');
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'OTP verification failed.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleEmailSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setDevInfo(null);
     try {
-      if (mode === 'login' || mode === 'otp') {
+      if (mode === 'login') {
         const { data } = await authApi.login({ email, password });
         setSession(data.token, data.user);
         toast.success(`Welcome back, ${data.user.fullName.split(' ')[0]}!`);
@@ -245,7 +191,7 @@ export function AuthPage({ mode: propMode }) {
           </div>
         </div>
 
-        {/* Right Login / OTP Form */}
+        {/* Right Email / Gmail Login Form */}
         <div className="flex flex-col justify-center p-6 sm:p-10">
           {/* Mobile-only Roommates Avatar Banner */}
           <div className="mb-5 overflow-hidden rounded-2xl border border-brand-200 bg-[#f3fcf7] lg:hidden dark:border-brand-800">
@@ -281,38 +227,18 @@ export function AuthPage({ mode: propMode }) {
             <div className="mb-6 flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
               <button
                 type="button"
-                onClick={() => {
-                  setAuthMethod('otp');
-                  setMode('otp');
-                }}
+                onClick={() => setMode('login')}
                 className={`flex-1 rounded-lg py-2 text-xs font-bold transition sm:text-sm ${
-                  authMethod === 'otp'
+                  mode === 'login'
                     ? 'bg-white text-brand-700 shadow-sm dark:bg-slate-700 dark:text-white'
                     : 'text-slate-500 dark:text-slate-300'
                 }`}
               >
-                Mobile OTP
+                Email / Gmail Login
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setAuthMethod('email');
-                  setMode('login');
-                }}
-                className={`flex-1 rounded-lg py-2 text-xs font-bold transition sm:text-sm ${
-                  authMethod === 'email' && mode !== 'signup'
-                    ? 'bg-white text-brand-700 shadow-sm dark:bg-slate-700 dark:text-white'
-                    : 'text-slate-500 dark:text-slate-300'
-                }`}
-              >
-                Email Login
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMethod('email');
-                  setMode('signup');
-                }}
+                onClick={() => setMode('signup')}
                 className={`flex-1 rounded-lg py-2 text-xs font-bold transition sm:text-sm ${
                   mode === 'signup'
                     ? 'bg-white text-brand-700 shadow-sm dark:bg-slate-700 dark:text-white'
@@ -324,213 +250,104 @@ export function AuthPage({ mode: propMode }) {
             </div>
           )}
 
-          {authMethod === 'otp' && mode !== 'forgot' && mode !== 'reset' ? (
-            <div>
-              <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-                {otpSent ? 'Verify 5-digit OTP' : 'Enter Mobile Number'}
-              </h1>
-              <p className="mt-1 text-sm text-slate-500">
-                {otpSent
-                  ? `We sent a 5-digit verification code to +91 ${phone.replace(/\D/g, '').slice(-10)}.`
-                  : 'We will send a 5-digit SMS verification code to get started for free.'}
-              </p>
+          <div>
+            <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+              {mode === 'signup' && 'Create your free account'}
+              {mode === 'login' && 'Sign in with Email / Gmail'}
+              {mode === 'forgot' && 'Reset your password'}
+              {mode === 'reset' && 'Set a new password'}
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">
+              {mode === 'signup' && 'Join free with your Gmail or email address.'}
+              {mode === 'login' && 'Use your Gmail / email account or continue with Google below.'}
+              {mode === 'forgot' && 'Enter your registered email to receive a password reset link.'}
+              {mode === 'reset' && 'Choose a strong new password for your ROOMIXA account.'}
+            </p>
 
-              {!smsOtpEnabledInEnv && (
-                <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
-                  <p className="font-semibold">
-                    Live SMS OTP requires a paid SMS gateway (`SMS_PROVIDER_API_KEY`). Use free{' '}
-                    <strong>Email Login</strong> or <strong>Sign Up</strong> right away!
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMethod('email');
-                      setMode('signup');
-                    }}
-                    className="mt-2 font-bold text-brand-700 underline dark:text-brand-300"
-                  >
-                    Switch to Free Email Sign Up →
-                  </button>
+            <form onSubmit={handleEmailSubmit} className="mt-5 space-y-4">
+              {mode === 'signup' && (
+                <div className="relative">
+                  <User className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Full Name"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm focus:border-brand-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                  />
                 </div>
               )}
 
-              {!otpSent ? (
-                <form onSubmit={handleRequestOtp} className="mt-6 space-y-4">
-                  <div className="flex items-center overflow-hidden rounded-full border border-slate-300 bg-white px-4 focus-within:border-brand-600 dark:border-slate-700 dark:bg-slate-800">
-                    <Phone className="mr-2 h-4 w-4 text-brand-600" />
-                    <span className="mr-2 border-r border-slate-200 pr-2 text-sm font-bold text-slate-600 dark:border-slate-700 dark:text-slate-300">
-                      +91
-                    </span>
+              {mode !== 'reset' && (
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Email / Gmail Address (e.g. name@gmail.com)"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm focus:border-brand-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                  />
+                </div>
+              )}
+
+              {mode !== 'forgot' && (
+                <div>
+                  <div className="relative">
+                    <Lock className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                     <input
-                      type="tel"
+                      type="password"
                       required
-                      maxLength={10}
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
-                      placeholder="98765 43210"
-                      className="w-full bg-transparent py-3 text-sm font-semibold tracking-wide focus:outline-none"
+                      minLength={6}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={mode === 'reset' ? 'New Password' : 'Password'}
+                      className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm focus:border-brand-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800"
                     />
                   </div>
-
-                  <button
-                    type="submit"
-                    disabled={loading || phone.length < 10}
-                    className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-3.5 text-sm font-bold text-white transition hover:bg-brand-600 disabled:opacity-50 dark:bg-brand-600 dark:hover:bg-brand-700"
-                  >
-                    {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Get OTP <ArrowRight className="h-4 w-4" />
-                  </button>
-                </form>
-              ) : (
-                <form onSubmit={handleVerifyOtp} className="mt-6 space-y-4">
-                  {devOtpPreview && (
-                    <div className="rounded-2xl border border-brand-200 bg-brand-50 px-4 py-3 text-xs text-brand-800 dark:border-brand-800 dark:bg-brand-950/60 dark:text-brand-200">
-                      <strong>Demo OTP Preview:</strong> Use code{' '}
-                      <button
-                        type="button"
-                        onClick={() => setOtpCode(devOtpPreview)}
-                        className="font-extrabold underline"
+                  {mode === 'login' && (
+                    <div className="mt-1.5 text-right">
+                      <Link
+                        to="/forgot-password"
+                        className="text-xs font-semibold text-brand-600 hover:underline"
                       >
-                        {devOtpPreview}
-                      </button>{' '}
-                      (click to autofill)
+                        Forgot password?
+                      </Link>
                     </div>
                   )}
-
-                  <div className="relative">
-                    <KeyRound className="absolute left-4 top-3.5 h-4 w-4 text-brand-600" />
-                    <input
-                      type="text"
-                      required
-                      maxLength={5}
-                      value={otpCode}
-                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                      placeholder="Enter 5-digit OTP"
-                      className="w-full rounded-full border border-slate-300 bg-white py-3 pl-11 pr-4 text-center text-base font-extrabold tracking-[0.4em] focus:border-brand-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={loading || otpCode.length !== 5}
-                    className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-600 py-3.5 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-50"
-                  >
-                    {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Verify & Continue
-                  </button>
-
-                  <div className="flex justify-between text-xs font-semibold text-slate-500">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOtpSent(false);
-                        setOtpCode('');
-                      }}
-                      className="hover:text-brand-600"
-                    >
-                      Change number
-                    </button>
-                    <button type="button" onClick={handleRequestOtp} className="text-brand-600">
-                      Resend OTP
-                    </button>
-                  </div>
-                </form>
-              )}
-            </div>
-          ) : (
-            <div>
-              <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-                {mode === 'signup' && 'Create your free account'}
-                {(mode === 'login' || mode === 'otp') && 'Sign in with email'}
-                {mode === 'forgot' && 'Reset your password'}
-                {mode === 'reset' && 'Set a new password'}
-              </h1>
-
-              <form onSubmit={handleEmailSubmit} className="mt-5 space-y-4">
-                {mode === 'signup' && (
-                  <div className="relative">
-                    <User className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
-                    <input
-                      type="text"
-                      required
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Full Name"
-                      className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm focus:border-brand-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800"
-                    />
-                  </div>
-                )}
-
-                {mode !== 'reset' && (
-                  <div className="relative">
-                    <Mail className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Email Address"
-                      className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm focus:border-brand-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800"
-                    />
-                  </div>
-                )}
-
-                {mode !== 'forgot' && (
-                  <div>
-                    <div className="relative">
-                      <Lock className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
-                      <input
-                        type="password"
-                        required
-                        minLength={6}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder={mode === 'reset' ? 'New Password' : 'Password'}
-                        className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm focus:border-brand-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800"
-                      />
-                    </div>
-                    {mode === 'login' && (
-                      <div className="mt-1.5 text-right">
-                        <Link
-                          to="/forgot-password"
-                          className="text-xs font-semibold text-brand-600 hover:underline"
-                        >
-                          Forgot password?
-                        </Link>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-600 py-3 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-60"
-                >
-                  {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {mode === 'signup' && 'Create Free Account'}
-                  {(mode === 'login' || mode === 'otp') && 'Sign In'}
-                  {mode === 'forgot' && 'Send Reset Link'}
-                  {mode === 'reset' && 'Update Password'}
-                </button>
-              </form>
-
-              {devInfo?.type === 'reset' && (
-                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-                  <Link to={`/reset-password/${devInfo.token}`} className="font-bold underline">
-                    Click here to open your reset password page →
-                  </Link>
                 </div>
               )}
-            </div>
-          )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-600 py-3 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-60"
+              >
+                {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+                {mode === 'signup' && 'Create Free Account'}
+                {mode === 'login' && 'Sign In with Email / Gmail'}
+                {mode === 'forgot' && 'Send Reset Link'}
+                {mode === 'reset' && 'Update Password'}
+              </button>
+            </form>
+
+            {devInfo?.type === 'reset' && (
+              <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                <Link to={`/reset-password/${devInfo.token}`} className="font-bold underline">
+                  Click here to open your reset password page →
+                </Link>
+              </div>
+            )}
+          </div>
 
           {mode !== 'forgot' && mode !== 'reset' && (
             <div className="mt-6">
               <div className="relative flex items-center justify-center">
                 <div className="w-full border-t border-slate-200 dark:border-slate-800" />
                 <span className="bg-white px-3 text-xs font-medium text-slate-400 dark:bg-slate-900">
-                  OR
+                  OR CONTINUE WITH GMAIL
                 </span>
               </div>
               <div className="mt-4 flex justify-center">
@@ -541,10 +358,11 @@ export function AuthPage({ mode: propMode }) {
                     theme="outline"
                     shape="pill"
                     width="340"
+                    text="continue_with"
                   />
                 ) : (
                   <p className="rounded-xl border border-dashed border-slate-300 px-4 py-2 text-center text-xs text-slate-500">
-                    Google Sign-In activates when <code className="font-mono">VITE_GOOGLE_CLIENT_ID</code> is configured.
+                    1-click Google / Gmail Sign-In activates when <code className="font-mono">VITE_GOOGLE_CLIENT_ID</code> is configured on Vercel. You can use Email / Gmail + Password right above!
                   </p>
                 )}
               </div>

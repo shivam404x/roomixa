@@ -118,7 +118,7 @@ export function PropertyDetailsPage() {
 
   const handleWhatsapp = () => {
     if (!user) {
-      toast.info('Sign in with free OTP to contact directly on WhatsApp.');
+      toast.info('Sign in with email or Gmail to contact directly on WhatsApp.');
       navigate('/login');
       return;
     }

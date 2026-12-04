@@ -90,7 +90,7 @@ export function PropertyCard({ property, initialSaved, onSaveToggle }) {
     e.preventDefault();
     e.stopPropagation();
     if (!user) {
-      toast.info('Sign in with free OTP to contact students directly.');
+      toast.info('Sign in with email or Gmail to contact students directly.');
       navigate('/login');
       return;
     }

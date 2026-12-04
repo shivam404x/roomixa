@@ -249,7 +249,7 @@ export function LandingPage() {
               Vacating your room or looking for a roommate?
             </h2>
             <p className="mt-2 text-sm text-emerald-100">
-              Sign in with mobile OTP in seconds — zero subscriptions, zero paid unlocks.
+              Sign in with email or Gmail in seconds — zero subscriptions, zero paid unlocks.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
