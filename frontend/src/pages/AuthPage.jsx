@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { GoogleLogin } from '@react-oauth/google';
+import { useGoogleLogin } from '@react-oauth/google';
 import {
   Mail,
   Lock,
   User,
+  ArrowRight,
   CheckCircle2,
   Loader2,
   ShieldCheck,
@@ -15,6 +16,92 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+const FACEBOOK_APP_ID = import.meta.env.VITE_FACEBOOK_APP_ID || '';
+
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" aria-hidden="true">
+      <path
+        fill="#EA4335"
+        d="M12 10.2v3.9h5.5c-.2 1.3-1 2.4-2.1 3.1l3.4 2.6c2-1.8 3.2-4.6 3.2-7.8 0-.7-.1-1.4-.2-2H12z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 22c2.9 0 5.3-1 7.1-2.6l-3.4-2.6c-.9.6-2.1 1-3.7 1-2.8 0-5.2-1.9-6.1-4.5H2.4v2.8C4.2 19.6 7.8 22 12 22z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.9 13.3c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V6.5H2.4C1.7 8 1.3 9.6 1.3 11.3s.4 3.3 1.1 4.8l3.5-2.8z"
+      />
+      <path
+        fill="#4285F4"
+        d="M12 4.8c1.6 0 3 .5 4.1 1.6l3.1-3.1C17.3 1.5 14.9.6 12 .6 7.8.6 4.2 3 2.4 6.5l3.5 2.8C6.8 6.7 9.2 4.8 12 4.8z"
+      />
+    </svg>
+  );
+}
+
+function FacebookIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 fill-current" aria-hidden="true">
+      <path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.99 3.66 9.13 8.44 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.77l-.44 2.89h-2.33v6.99C18.34 21.13 22 16.99 22 12z" />
+    </svg>
+  );
+}
+
+function loadFacebookSdk(appId) {
+  return new Promise((resolve, reject) => {
+    if (window.FB) {
+      window.FB.init({ appId, cookie: false, xfbml: false, version: 'v21.0' });
+      resolve(window.FB);
+      return;
+    }
+
+    window.fbAsyncInit = function fbAsyncInit() {
+      window.FB.init({ appId, cookie: false, xfbml: false, version: 'v21.0' });
+      resolve(window.FB);
+    };
+
+    const existingScript = document.getElementById('facebook-jssdk');
+    if (existingScript) {
+      existingScript.addEventListener('error', () => reject(new Error('Failed to load Facebook SDK')));
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.id = 'facebook-jssdk';
+    script.src = 'https://connect.facebook.net/en_US/sdk.js';
+    script.async = true;
+    script.defer = true;
+    script.onerror = () => reject(new Error('Could not load Facebook Login SDK.'));
+    document.body.appendChild(script);
+  });
+}
+
+function ConfiguredGoogleButton({ onAccessToken, onError, disabled }) {
+  const triggerGoogleLogin = useGoogleLogin({
+    onSuccess: (tokenResponse) => {
+      if (tokenResponse?.access_token) {
+        onAccessToken(tokenResponse.access_token);
+      } else {
+        onError('Google did not return an access token.');
+      }
+    },
+    onError: () => onError('Google Sign-In window closed or failed.'),
+  });
+
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={() => triggerGoogleLogin()}
+      className="flex w-full items-center justify-center gap-3 rounded-full border border-slate-300 bg-white py-3 text-sm font-bold text-slate-800 shadow-sm transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700"
+    >
+      <GoogleIcon />
+      Continue with Gmail / Google
+    </button>
+  );
+}
 
 export function AuthPage({ mode: propMode }) {
   const location = useLocation();
@@ -42,6 +129,8 @@ export function AuthPage({ mode: propMode }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [socialLoading, setSocialLoading] = useState('');
+  const [oauthSetupHint, setOauthSetupHint] = useState('');
   const [devInfo, setDevInfo] = useState(null);
   const [verifyState, setVerifyState] = useState({ status: 'idle', message: '' });
 
@@ -98,19 +187,58 @@ export function AuthPage({ mode: propMode }) {
     }
   };
 
-  const handleGoogleSuccess = async (credentialResponse) => {
+  const handleGoogleAccessToken = async (accessToken) => {
+    setSocialLoading('google');
     try {
-      const { data } = await authApi.google(credentialResponse.credential);
+      const { data } = await authApi.google({ accessToken });
       setSession(data.token, data.user);
-      toast.success(`Signed in with Google as ${data.user.fullName}`);
+      toast.success(`Signed in with Gmail as ${data.user.fullName}`);
       navigate(data.user.onboardingCompleted ? '/dashboard' : '/onboarding');
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Google authentication failed.');
+      toast.error(err.response?.data?.message || 'Gmail / Google authentication failed.');
+    } finally {
+      setSocialLoading('');
+    }
+  };
+
+  const handleFacebookClick = async () => {
+    if (!FACEBOOK_APP_ID) {
+      setOauthSetupHint('facebook');
+      toast.info('Add VITE_FACEBOOK_APP_ID on Vercel & FACEBOOK_APP_ID/SECRET on Render to open Facebook Login.');
+      return;
+    }
+
+    setSocialLoading('facebook');
+    try {
+      const FB = await loadFacebookSdk(FACEBOOK_APP_ID);
+      FB.login(
+        async (response) => {
+          const accessToken = response?.authResponse?.accessToken;
+          if (!accessToken) {
+            setSocialLoading('');
+            toast.info('Facebook Login cancelled.');
+            return;
+          }
+          try {
+            const { data } = await authApi.facebook(accessToken);
+            setSession(data.token, data.user);
+            toast.success(`Signed in with Facebook as ${data.user.fullName}`);
+            navigate(data.user.onboardingCompleted ? '/dashboard' : '/onboarding');
+          } catch (err) {
+            toast.error(err.response?.data?.message || 'Facebook login failed on server.');
+          } finally {
+            setSocialLoading('');
+          }
+        },
+        { scope: 'public_profile,email' }
+      );
+    } catch (err) {
+      setSocialLoading('');
+      toast.error(err.message || 'Could not open Facebook Login.');
     }
   };
 
   const fillDemoUser = (demoEmail, demoPass) => {
-    setAuthMethod('email');
     setMode('login');
     setEmail(demoEmail);
     setPassword(demoPass);
@@ -224,7 +352,76 @@ export function AuthPage({ mode: propMode }) {
             </span>
           </div>
           {mode !== 'forgot' && mode !== 'reset' && (
-            <div className="mb-6 flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+            <div className="mb-5 space-y-2.5">
+              {GOOGLE_CLIENT_ID ? (
+                <ConfiguredGoogleButton
+                  onAccessToken={handleGoogleAccessToken}
+                  onError={(msg) => toast.error(msg)}
+                  disabled={Boolean(socialLoading)}
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOauthSetupHint('google');
+                    toast.info(
+                      'Direct Gmail popup kholne ke liye Vercel par VITE_GOOGLE_CLIENT_ID aur Render par GOOGLE_CLIENT_ID add karein.'
+                    );
+                  }}
+                  className="flex w-full items-center justify-center gap-3 rounded-full border border-slate-300 bg-white py-3 text-sm font-bold text-slate-800 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700"
+                >
+                  <GoogleIcon />
+                  Continue with Gmail / Google
+                </button>
+              )}
+
+              <button
+                type="button"
+                disabled={Boolean(socialLoading)}
+                onClick={handleFacebookClick}
+                className="flex w-full items-center justify-center gap-3 rounded-full bg-[#1877F2] py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#166FE5] disabled:opacity-60"
+              >
+                {socialLoading === 'facebook' ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <FacebookIcon />
+                )}
+                Continue with Facebook
+              </button>
+
+              {oauthSetupHint && (
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+                  {oauthSetupHint === 'google' ? (
+                    <p>
+                      <strong>1-Click Gmail Popup Setup:</strong> Add{' '}
+                      <code className="font-mono">VITE_GOOGLE_CLIENT_ID</code> in Vercel and{' '}
+                      <code className="font-mono">GOOGLE_CLIENT_ID</code> (+{' '}
+                      <code className="font-mono">MONGODB_URI</code>) in Render. Until then, use{' '}
+                      <strong>Email / Gmail + Password</strong> right below!
+                    </p>
+                  ) : (
+                    <p>
+                      <strong>Facebook Login Setup:</strong> Add{' '}
+                      <code className="font-mono">VITE_FACEBOOK_APP_ID</code> in Vercel and{' '}
+                      <code className="font-mono">FACEBOOK_APP_ID</code> +{' '}
+                      <code className="font-mono">FACEBOOK_APP_SECRET</code> (+{' '}
+                      <code className="font-mono">MONGODB_URI</code>) in Render.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div className="relative flex items-center justify-center pt-2">
+                <div className="w-full border-t border-slate-200 dark:border-slate-800" />
+                <span className="bg-white px-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:bg-slate-900">
+                  Or use Email &amp; Password
+                </span>
+              </div>
+            </div>
+          )}
+
+          {mode !== 'forgot' && mode !== 'reset' && (
+            <div className="mb-5 flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
               <button
                 type="button"
                 onClick={() => setMode('login')}
@@ -259,7 +456,7 @@ export function AuthPage({ mode: propMode }) {
             </h1>
             <p className="mt-1 text-sm text-slate-500">
               {mode === 'signup' && 'Join free with your Gmail or email address.'}
-              {mode === 'login' && 'Use your Gmail / email account or continue with Google below.'}
+              {mode === 'login' && 'Use Gmail / Google, Facebook, or your email & password.'}
               {mode === 'forgot' && 'Enter your registered email to receive a password reset link.'}
               {mode === 'reset' && 'Choose a strong new password for your ROOMIXA account.'}
             </p>
@@ -341,33 +538,6 @@ export function AuthPage({ mode: propMode }) {
               </div>
             )}
           </div>
-
-          {mode !== 'forgot' && mode !== 'reset' && (
-            <div className="mt-6">
-              <div className="relative flex items-center justify-center">
-                <div className="w-full border-t border-slate-200 dark:border-slate-800" />
-                <span className="bg-white px-3 text-xs font-medium text-slate-400 dark:bg-slate-900">
-                  OR CONTINUE WITH GMAIL
-                </span>
-              </div>
-              <div className="mt-4 flex justify-center">
-                {GOOGLE_CLIENT_ID ? (
-                  <GoogleLogin
-                    onSuccess={handleGoogleSuccess}
-                    onError={() => toast.error('Google Sign-In failed.')}
-                    theme="outline"
-                    shape="pill"
-                    width="340"
-                    text="continue_with"
-                  />
-                ) : (
-                  <p className="rounded-xl border border-dashed border-slate-300 px-4 py-2 text-center text-xs text-slate-500">
-                    1-click Google / Gmail Sign-In activates when <code className="font-mono">VITE_GOOGLE_CLIENT_ID</code> is configured on Vercel. You can use Email / Gmail + Password right above!
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </div>

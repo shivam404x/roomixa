@@ -65,7 +65,9 @@ export function resolveMediaUrl(url) {
 export const authApi = {
   register: (data) => api.post('/auth/register', data),
   login: (data) => api.post('/auth/login', data),
-  google: (credential) => api.post('/auth/google', { credential }),
+  google: (payload) =>
+    api.post('/auth/google', typeof payload === 'string' ? { credential: payload } : payload),
+  facebook: (accessToken) => api.post('/auth/facebook', { accessToken }),
   requestOtp: (phone) => api.post('/auth/otp/request', { phone }),
   verifyOtp: (phone, otp) => api.post('/auth/otp/verify', { phone, otp }),
   me: () => api.get('/auth/me'),

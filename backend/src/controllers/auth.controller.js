@@ -104,61 +104,130 @@ export const login = asyncHandler(async (req, res) => {
   });
 });
 
-export const googleAuth = asyncHandler(async (req, res) => {
-  const { credential } = req.body;
-
-  if (!googleClient || !env.googleClientId) {
-    throw new AppError(
-      'Google Sign-In is not configured on the server. Add GOOGLE_CLIENT_ID to .env.',
-      503
-    );
+/**
+ * Shared social sign-in resolver for Google (Gmail) and Facebook OAuth.
+ */
+async function findOrCreateSocialUser({
+  providerField,
+  providerId,
+  email,
+  fullName,
+  avatar,
+  emailVerified,
+}) {
+  const normalizedEmail = email ? email.trim().toLowerCase() : '';
+  const orConditions = [{ [providerField]: providerId }];
+  if (normalizedEmail) {
+    orConditions.push({ email: normalizedEmail });
   }
 
-  if (!credential) {
-    throw new AppError('Google ID token credential is required.', 400);
-  }
-
-  let payload;
-  try {
-    const ticket = await googleClient.verifyIdToken({
-      idToken: credential,
-      audience: env.googleClientId,
-    });
-    payload = ticket.getPayload();
-  } catch {
-    throw new AppError('Invalid Google authentication token.', 401);
-  }
-
-  const { sub: googleId, email, name, picture, email_verified: emailVerified } = payload;
-  if (!email) {
-    throw new AppError('Google account did not return an email address.', 400);
-  }
-
-  const normalizedEmail = email.toLowerCase();
-  let user = await User.findOne({
-    $or: [{ googleId }, { email: normalizedEmail }],
-  }).select('+email +googleId +savedProfiles +blockedUsers +verificationNote');
+  let user = await User.findOne({ $or: orConditions }).select(
+    `+email +googleId +facebookId +savedProfiles +blockedUsers +verificationNote`
+  );
 
   if (!user) {
     user = await User.create({
-      fullName: name || normalizedEmail.split('@')[0],
-      email: normalizedEmail,
-      googleId,
-      avatar: picture || '',
-      isEmailVerified: Boolean(emailVerified),
+      fullName: fullName || (normalizedEmail ? normalizedEmail.split('@')[0] : 'ROOMIXA User'),
+      ...(normalizedEmail ? { email: normalizedEmail } : {}),
+      [providerField]: providerId,
+      avatar: avatar || '',
+      isEmailVerified: Boolean(normalizedEmail && emailVerified),
       onboardingCompleted: false,
     });
-    user = await User.findById(user._id).select('+email +savedProfiles +blockedUsers +verificationNote');
+    user = await User.findById(user._id).select(
+      '+email +savedProfiles +blockedUsers +verificationNote'
+    );
   } else {
     if (user.accountStatus === 'suspended') {
       throw new AppError('Your account has been suspended.', 403);
     }
-    if (!user.googleId) user.googleId = googleId;
+    if (!user[providerField]) user[providerField] = providerId;
+    if (!user.email && normalizedEmail) user.email = normalizedEmail;
     if (emailVerified && !user.isEmailVerified) user.isEmailVerified = true;
-    if (!user.avatar && picture) user.avatar = picture;
+    if (!user.avatar && avatar) user.avatar = avatar;
     user.lastActiveAt = new Date();
     await user.save();
   }
+
+  return user;
+}
+
+export const googleAuth = asyncHandler(async (req, res) => {
+  const { credential, accessToken } = req.body;
+
+  if (!env.googleClientId) {
+    throw new AppError(
+      'Google Sign-In is not configured on the server. Add GOOGLE_CLIENT_ID to Render Environment.',
+      503
+    );
+  }
+
+  if (!credential && !accessToken) {
+    throw new AppError('Google ID token credential or access token is required.', 400);
+  }
+
+  let googleId;
+  let email;
+  let name;
+  let picture;
+  let emailVerified = false;
+
+  if (credential && googleClient) {
+    try {
+      const ticket = await googleClient.verifyIdToken({
+        idToken: credential,
+        audience: env.googleClientId,
+      });
+      const payload = ticket.getPayload();
+      googleId = payload.sub;
+      email = payload.email;
+      name = payload.name;
+      picture = payload.picture;
+      emailVerified = Boolean(payload.email_verified);
+    } catch {
+      throw new AppError('Invalid Google authentication token.', 401);
+    }
+  } else {
+    try {
+      const tokenInfoRes = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`
+      );
+      const tokenInfo = await tokenInfoRes.json();
+      if (!tokenInfoRes.ok || tokenInfo.aud !== env.googleClientId) {
+        throw new AppError('Google access token could not be verified for this app.', 401);
+      }
+
+      const profileRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const profile = await profileRes.json();
+      if (!profileRes.ok || !profile.sub) {
+        throw new AppError('Could not fetch Google profile.', 401);
+      }
+
+      googleId = profile.sub;
+      email = profile.email;
+      name = profile.name;
+      picture = profile.picture;
+      emailVerified = Boolean(profile.email_verified);
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      throw new AppError('Invalid Google access token.', 401);
+    }
+  }
+
+  if (!email) {
+    throw new AppError('Google account did not return an email address.', 400);
+  }
+
+  const user = await findOrCreateSocialUser({
+    providerField: 'googleId',
+    providerId: googleId,
+    email,
+    fullName: name,
+    avatar: picture,
+    emailVerified,
+  });
 
   const token = signToken(user);
 
@@ -167,6 +236,69 @@ export const googleAuth = asyncHandler(async (req, res) => {
     token,
     user: sanitizeSelfUser(user),
   });
+});
+
+export const facebookAuth = asyncHandler(async (req, res) => {
+  const { accessToken } = req.body;
+
+  if (!env.facebookAppId || !env.facebookAppSecret) {
+    throw new AppError(
+      'Facebook Login is not configured on the server. Add FACEBOOK_APP_ID and FACEBOOK_APP_SECRET to Render Environment.',
+      503
+    );
+  }
+
+  if (!accessToken) {
+    throw new AppError('Facebook access token is required.', 400);
+  }
+
+  try {
+    const appAccessToken = `${env.facebookAppId}|${env.facebookAppSecret}`;
+    const debugRes = await fetch(
+      `https://graph.facebook.com/debug_token?input_token=${encodeURIComponent(
+        accessToken
+      )}&access_token=${encodeURIComponent(appAccessToken)}`
+    );
+    const debugJson = await debugRes.json();
+
+    if (
+      !debugRes.ok ||
+      !debugJson?.data?.is_valid ||
+      String(debugJson.data.app_id) !== String(env.facebookAppId)
+    ) {
+      throw new AppError('Invalid Facebook authentication token.', 401);
+    }
+
+    const profileRes = await fetch(
+      `https://graph.facebook.com/me?fields=id,name,email,picture.type(large)&access_token=${encodeURIComponent(
+        accessToken
+      )}`
+    );
+    const profile = await profileRes.json();
+    if (!profileRes.ok || !profile.id) {
+      throw new AppError('Could not fetch Facebook profile.', 401);
+    }
+
+    const user = await findOrCreateSocialUser({
+      providerField: 'facebookId',
+      providerId: String(profile.id),
+      email: profile.email || '',
+      fullName: profile.name || 'Facebook User',
+      avatar: profile.picture?.data?.url || '',
+      emailVerified: Boolean(profile.email),
+    });
+
+    const token = signToken(user);
+
+    res.json({
+      success: true,
+      token,
+      user: sanitizeSelfUser(user),
+    });
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    throw new AppError('Facebook authentication failed.', 401);
+  }
 });
 
 export const getMe = asyncHandler(async (req, res) => {

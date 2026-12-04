@@ -3,6 +3,7 @@ import {
   register,
   login,
   googleAuth,
+  facebookAuth,
   requestOtp,
   verifyOtp,
   getMe,
@@ -21,6 +22,7 @@ router.post('/register', register);
 router.post('/login', login);
 router.post('/logout', logout);
 router.post('/google', googleAuth);
+router.post('/facebook', facebookAuth);
 router.post('/otp/request', requestOtp);
 router.post('/otp/verify', verifyOtp);
 router.get('/me', protect, getMe);

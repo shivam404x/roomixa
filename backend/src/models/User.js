@@ -34,6 +34,11 @@ const userSchema = new mongoose.Schema(
       sparse: true,
       select: false,
     },
+    facebookId: {
+      type: String,
+      sparse: true,
+      select: false,
+    },
     role: {
       type: String,
       enum: ['user', 'admin'],
