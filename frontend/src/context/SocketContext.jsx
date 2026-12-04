@@ -26,7 +26,7 @@ export function SocketProvider({ children }) {
     const socketUrl = SOCKET_ORIGIN || window.location.origin;
     const s = io(socketUrl, {
       auth: { token },
-      transports: ['websocket', 'polling'],
+      transports: import.meta.env.PROD ? ['websocket'] : ['websocket', 'polling'],
     });
 
     s.on('presence:online', (ids) => {

@@ -2,15 +2,22 @@ import { v2 as cloudinary } from 'cloudinary';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import os from 'os';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { env, hasCloudinary } from './env.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const uploadsDir = path.resolve(__dirname, '../../uploads');
+export const uploadsDir = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'roomixa-uploads')
+  : path.resolve(__dirname, '../../uploads');
 
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
+try {
+  if (!fs.existsSync(uploadsDir)) {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+  }
+} catch {
+  // Ignore read-only filesystem errors when using Cloudinary in serverless environments
 }
 
 if (hasCloudinary) {
