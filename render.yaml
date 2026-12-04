@@ -1,6 +1,6 @@
-# ROOMIXA Render Blueprint — Backend Web Service Only
+# ROOMIXA Render Blueprint — Backend Web Service Only (Minimal 1-Env Setup)
 # Frontend is hosted separately on Vercel: https://roomixa-web.vercel.app
-# Uses plan: free (no payment card required; upgrade to starter in Render Dashboard anytime for zero cold starts).
+# Only MONGODB_URI is prompted on Blueprint deploy; optional Cloudinary/SMTP/Google keys can be added later in Render Environment.
 
 services:
   - type: web
@@ -33,26 +33,6 @@ services:
         value: https://roomixa-web.vercel.app
       - key: CLIENT_URL
         value: https://roomixa-web.vercel.app
-      - key: GOOGLE_CLIENT_ID
-        sync: false
-      - key: CLOUDINARY_CLOUD_NAME
-        sync: false
-      - key: CLOUDINARY_API_KEY
-        sync: false
-      - key: CLOUDINARY_API_SECRET
-        sync: false
-      - key: SMTP_HOST
-        sync: false
-      - key: SMTP_PORT
-        value: 587
-      - key: SMTP_USER
-        sync: false
-      - key: SMTP_PASS
-        sync: false
-      - key: EMAIL_FROM
-        value: "ROOMIXA <noreply@roomixa.in>"
-      - key: SMS_PROVIDER_API_KEY
-        sync: false
       - key: COMPAT_WEIGHT_BUDGET
         value: 25
       - key: COMPAT_WEIGHT_LOCATION

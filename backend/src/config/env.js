@@ -17,11 +17,13 @@ const rawOriginList = [
   .filter(Boolean);
 
 const defaultDevOrigin = 'http://localhost:5173';
+const defaultProdOrigin = 'https://roomixa-web.vercel.app';
+const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.RENDER);
 const clientOrigins =
   rawOriginList.length > 0
     ? Array.from(new Set(rawOriginList))
-    : process.env.NODE_ENV === 'production'
-    ? []
+    : isProd
+    ? [defaultProdOrigin]
     : [defaultDevOrigin];
 
 const jwtSecret = process.env.JWT_SECRET || 'roomixa_dev_secret_change_in_production_2026';
