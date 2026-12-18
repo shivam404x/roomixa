@@ -7,6 +7,7 @@ import {
   Loader2,
   CheckCircle2,
   LocateFixed,
+  GraduationCap,
 } from 'lucide-react';
 import { propertyApi, alertApi } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -195,7 +196,7 @@ export function RoomTransferPage() {
       );
       setPostOpen(false);
       setSearchParams({});
-      loadTransfers(filters);
+      loadTransfers(filters, coords);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to post room transfer.');
     } finally {
