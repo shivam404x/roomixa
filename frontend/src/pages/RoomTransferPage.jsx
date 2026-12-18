@@ -79,6 +79,7 @@ export function RoomTransferPage() {
     furnishing: 'Fully Furnished',
     monthlyRent: 12000,
     securityDeposit: 12000,
+    transferCommission: 0,
     preferredGender: 'Any',
     availableFrom: new Date().toISOString().slice(0, 10),
     availableImmediately: false,
@@ -169,6 +170,11 @@ export function RoomTransferPage() {
       toast.error('Please enter a Block number.');
       return;
     }
+    const cleanCommission = Number(form.transferCommission || 0);
+    if (!Number.isFinite(cleanCommission) || cleanCommission < 0 || cleanCommission > 1500) {
+      toast.error('Tenant transfer commission must be between ₹0 and ₹1,500.');
+      return;
+    }
     setSubmitting(true);
     try {
       await propertyApi.create({
@@ -188,6 +194,7 @@ export function RoomTransferPage() {
         availableRooms: 1,
         monthlyRent: Number(form.monthlyRent),
         securityDeposit: Number(form.securityDeposit),
+        transferCommission: cleanCommission,
       });
       toast.success(
         targetStatus === 'draft'
@@ -222,7 +229,7 @@ export function RoomTransferPage() {
                 <ArrowRightLeft className="h-3.5 w-3.5" /> Student Room Transfer
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-bold text-brand-700 ring-1 ring-brand-200 dark:bg-slate-800 dark:text-brand-300">
-                <ShieldCheck className="h-3.5 w-3.5" /> Zero Brokerage • Direct Student Handover
+                <ShieldCheck className="h-3.5 w-3.5" /> Zero Broker • Tenant Commission Under ₹1,500
               </span>
             </div>
 
@@ -450,7 +457,7 @@ export function RoomTransferPage() {
             }
           />
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-bold uppercase text-slate-500">
                 Monthly Rent (₹)
@@ -476,6 +483,41 @@ export function RoomTransferPage() {
                 onChange={(e) => setForm((p) => ({ ...p, securityDeposit: e.target.value }))}
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
               />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold uppercase text-slate-500">
+                Tenant Transfer Commission (Max ₹1,500)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={1500}
+                value={form.transferCommission}
+                onChange={(e) =>
+                  setForm((p) => ({
+                    ...p,
+                    transferCommission: Math.min(1500, Math.max(0, Number(e.target.value || 0))),
+                  }))
+                }
+                placeholder="0 - 1500"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              />
+              <div className="mt-1.5 flex flex-wrap gap-1">
+                {[0, 500, 1000, 1500].map((amt) => (
+                  <button
+                    key={amt}
+                    type="button"
+                    onClick={() => setForm((p) => ({ ...p, transferCommission: amt }))}
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
+                      Number(form.transferCommission) === amt
+                        ? 'bg-brand-600 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-brand-50 dark:bg-slate-800 dark:text-slate-300'
+                    }`}
+                  >
+                    {amt === 0 ? '₹0' : `₹${amt}`}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 

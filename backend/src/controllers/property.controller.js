@@ -282,6 +282,7 @@ export const createProperty = asyncHandler(async (req, res) => {
     monthlyRent,
     securityDeposit,
     maintenanceCharges,
+    transferCommission = 0,
     totalRooms,
     availableRooms,
     occupancyType,
@@ -334,6 +335,10 @@ export const createProperty = asyncHandler(async (req, res) => {
 
   if (Number(availableRooms) > Number(totalRooms)) {
     throw new AppError('Available rooms cannot exceed total rooms.', 400);
+  }
+  const cleanCommission = Number(transferCommission || 0);
+  if (!Number.isFinite(cleanCommission) || cleanCommission < 0 || cleanCommission > 1500) {
+    throw new AppError('Tenant transfer commission must be between ₹0 and ₹1,500.', 400);
   }
 
   const normalizedLoc = resolveCanonicalLocation({
@@ -422,6 +427,7 @@ export const createProperty = asyncHandler(async (req, res) => {
     monthlyRent: Number(monthlyRent),
     securityDeposit: Number(securityDeposit ?? 0),
     maintenanceCharges: Number(maintenanceCharges ?? 0),
+    transferCommission: cleanCommission,
     totalRooms: Number(totalRooms || 2),
     availableRooms: Number(availableRooms || 1),
     occupancyType: occupancyType || 'Private Room',
@@ -523,6 +529,7 @@ export const updateProperty = asyncHandler(async (req, res) => {
     'monthlyRent',
     'securityDeposit',
     'maintenanceCharges',
+    'transferCommission',
     'totalRooms',
     'availableRooms',
     'occupancyType',
@@ -569,6 +576,13 @@ export const updateProperty = asyncHandler(async (req, res) => {
     if (req.body[field] !== undefined) {
       property[field] = req.body[field];
     }
+  }
+  if (req.body.transferCommission !== undefined) {
+    const nextComm = Number(req.body.transferCommission || 0);
+    if (!Number.isFinite(nextComm) || nextComm < 0 || nextComm > 1500) {
+      throw new AppError('Tenant transfer commission must be between ₹0 and ₹1,500.', 400);
+    }
+    property.transferCommission = nextComm;
   }
   if (req.body.block !== undefined) property.blockNumber = req.body.block;
   if (req.body.floor !== undefined) property.floorNumber = req.body.floor;

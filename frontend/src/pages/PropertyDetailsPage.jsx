@@ -142,12 +142,23 @@ export function PropertyDetailsPage() {
 
       {/* Gallery */}
       <div className="grid gap-3 lg:grid-cols-4">
-        <div className="overflow-hidden rounded-3xl bg-slate-100 lg:col-span-3 dark:bg-slate-800">
+        <div className="relative overflow-hidden rounded-3xl bg-slate-100 lg:col-span-3 dark:bg-slate-800">
           <img
             src={resolveMediaUrl(photos[activePhoto]?.url)}
             alt={property.title}
             className="h-[340px] w-full object-cover sm:h-[430px]"
           />
+          <div className="absolute left-4 top-4 flex flex-wrap gap-2">
+            <span className="rounded-full bg-slate-900/90 px-3.5 py-1 text-xs font-extrabold text-white shadow-md backdrop-blur-sm">
+              {String(property.propertyType || 'Room').replace(/(\d)(BHK)/i, '$1 $2')} •{' '}
+              {property.sharingType || property.occupancyType}
+            </span>
+            <span className="rounded-full bg-emerald-600/95 px-3 py-1 text-xs font-bold text-white shadow-md">
+              {Number(property.transferCommission) > 0
+                ? `Tenant Handover Commission: ${formatINR(property.transferCommission)} (≤₹1,500)`
+                : '₹0 Handover Fee'}
+            </span>
+          </div>
         </div>
         <div className="grid grid-cols-4 gap-2 lg:grid-cols-1 lg:grid-rows-3">
           {photos.slice(0, 3).map((img, i) => (
@@ -426,6 +437,14 @@ export function PropertyDetailsPage() {
                   {property.maintenanceCharges > 0
                     ? `${formatINR(property.maintenanceCharges)}/mo`
                     : 'Included / Split'}
+                </span>
+              </div>
+              <div className="flex justify-between border-t border-slate-200/80 pt-2 dark:border-slate-700">
+                <span className="text-slate-500">Tenant Commission (Max ₹1,500)</span>
+                <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                  {Number(property.transferCommission) > 0
+                    ? `${formatINR(property.transferCommission)} (to outgoing tenant)`
+                    : '₹0 (No Commission)'}
                 </span>
               </div>
             </div>

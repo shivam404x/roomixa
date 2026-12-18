@@ -56,6 +56,12 @@ const propertySchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    transferCommission: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 1500,
+    },
     totalRooms: {
       type: Number,
       required: true,

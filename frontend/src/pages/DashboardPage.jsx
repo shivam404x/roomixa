@@ -252,28 +252,41 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* Onboarding / Profile Completion Banner */}
-      {(!user?.onboardingCompleted || (stats.profileCompletion ?? 100) < 85) && (
-        <div className="mt-5 flex flex-col justify-between gap-4 rounded-2xl border border-brand-200 bg-brand-50 p-4 sm:flex-row sm:items-center dark:border-brand-800 dark:bg-brand-950/40">
-          <div className="flex items-start gap-3">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
-            <div>
-              <p className="text-sm font-bold text-slate-900 dark:text-white">
-                Complete your ROOMIXA profile ({stats.profileCompletion || 60}% complete)
-              </p>
-              <p className="text-xs text-slate-600 dark:text-slate-300">
-                Add your college/company, society, and lifestyle habits for accurate roommate matching.
-              </p>
-            </div>
+      {/* My Roommate Need Post Card (Re-postable anytime even after deleting) */}
+      <div className="animate-fade-up mt-5 flex flex-col justify-between gap-4 rounded-2xl border border-brand-200 bg-brand-50 p-4 sm:flex-row sm:items-center dark:border-brand-800 dark:bg-brand-950/40">
+        <div className="flex items-start gap-3">
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
+          <div>
+            {user?.onboardingCompleted ? (
+              <>
+                <p className="text-sm font-bold text-slate-900 dark:text-white">
+                  Your Roommate Need Post is LIVE ({user.societyName || user.city})
+                </p>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  Jisko roommate banna hoga wo aapko direct chat me apni details share kar sakta hai. Aap jab chahein ise edit ya delete kar sakte hain.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-sm font-bold text-slate-900 dark:text-white">
+                  My Roommate Need Post: Not Posted / Deleted
+                </p>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  Abhi aapki profile private hai. Agar aapko baad me roommate ki need ho to yahan se 1 click me post kar sakte hain!
+                </p>
+              </>
+            )}
           </div>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
           <Link
-            to="/onboarding"
-            className="shrink-0 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700"
+            to="/roommates?postNeed=1"
+            className="rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700"
           >
-            Complete Profile
+            {user?.onboardingCompleted ? 'Manage / Edit Post' : 'Post Roommate Need'}
           </Link>
         </div>
-      )}
+      </div>
 
       {/* Live DB KPI Summary Cards */}
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

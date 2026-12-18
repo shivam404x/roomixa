@@ -122,8 +122,9 @@ export function PropertyCard({ property, initialSaved, onSaveToggle }) {
 
           <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
             {isTransfer && <RoomTransferBadge />}
-            <span className="rounded-full bg-slate-900/80 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
-              {property.propertyType} • {property.sharingType || property.occupancyType}
+            <span className="rounded-full bg-slate-900/90 px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-sm backdrop-blur-sm">
+              {String(property.propertyType || 'Room').replace(/(\d)(BHK)/i, '$1 $2')} •{' '}
+              {property.sharingType || property.occupancyType}
             </span>
           </div>
 
@@ -142,7 +143,9 @@ export function PropertyCard({ property, initialSaved, onSaveToggle }) {
           </button>
 
           <div className="absolute bottom-3 left-3 rounded-full bg-emerald-600/95 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
-            ₹0 Brokerage • Free Direct Contact
+            {Number(property.transferCommission) > 0
+              ? `Tenant Commission: ${formatINR(property.transferCommission)} (≤₹1,500)`
+              : '₹0 Broker Fee • Direct Transfer'}
           </div>
 
           <div className="absolute bottom-3 right-3 rounded-xl bg-white/95 px-3 py-1 text-sm font-extrabold text-slate-900 shadow-sm dark:bg-slate-900/95 dark:text-white">
