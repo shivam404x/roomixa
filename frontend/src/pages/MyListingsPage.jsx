@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Plus, Edit3, Trash2, Building2, Eye, CheckCircle2, Loader2 } from 'lucide-react';
 import { propertyApi, resolveMediaUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -33,6 +33,7 @@ const EMPTY_FORM = {
   monthlyRent: 14000,
   securityDeposit: 30000,
   maintenanceCharges: 1000,
+  transferCommission: 0,
   totalRooms: 2,
   availableRooms: 1,
   occupancyType: 'Private Room',
@@ -60,6 +61,7 @@ const EMPTY_FORM = {
 export function MyListingsPage() {
   const { user } = useAuth();
   const toast = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -71,7 +73,16 @@ export function MyListingsPage() {
     setLoading(true);
     try {
       const { data } = await propertyApi.mine();
-      setListings(data.properties || []);
+      const props = data.properties || [];
+      setListings(props);
+      const editId = searchParams.get('edit');
+      if (editId) {
+        const match = props.find((p) => p._id === editId);
+        if (match) {
+          openEdit(match);
+          setSearchParams({});
+        }
+      }
     } catch {
       toast.error('Failed to fetch your listings.');
     } finally {
@@ -153,6 +164,7 @@ export function MyListingsPage() {
         monthlyRent: Number(form.monthlyRent),
         securityDeposit: Number(form.securityDeposit),
         maintenanceCharges: Number(form.maintenanceCharges),
+        transferCommission: Math.min(1500, Math.max(0, Number(form.transferCommission || 0))),
         totalRooms: Number(form.totalRooms),
         availableRooms: Number(form.availableRooms),
       };
@@ -487,7 +499,7 @@ export function MyListingsPage() {
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-4">
             <div>
               <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">
                 Monthly Rent (₹)
@@ -523,6 +535,24 @@ export function MyListingsPage() {
                 min={0}
                 value={form.maintenanceCharges}
                 onChange={(e) => setForm((p) => ({ ...p, maintenanceCharges: e.target.value }))}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-800"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">
+                Tenant Commission (≤₹1,500)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={1500}
+                value={form.transferCommission}
+                onChange={(e) =>
+                  setForm((p) => ({
+                    ...p,
+                    transferCommission: Math.min(1500, Math.max(0, Number(e.target.value || 0))),
+                  }))
+                }
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-800"
               />
             </div>

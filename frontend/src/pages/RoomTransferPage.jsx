@@ -364,7 +364,13 @@ export function RoomTransferPage() {
         ) : (
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {transfers.map((item) => (
-              <PropertyCard key={item._id} property={item} />
+              <PropertyCard
+                key={item._id}
+                property={item}
+                onDeleted={(deletedId) =>
+                  setTransfers((prev) => prev.filter((t) => t._id !== deletedId))
+                }
+              />
             ))}
           </div>
         )}

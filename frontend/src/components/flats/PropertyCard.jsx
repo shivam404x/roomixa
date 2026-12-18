@@ -11,9 +11,11 @@ import {
   Flag,
   PhoneCall,
   Users,
+  Edit3,
+  Trash2,
 } from 'lucide-react';
 import { formatINR } from '../../data/indianCities';
-import { resolveMediaUrl, userApi, messageApi } from '../../services/api';
+import { resolveMediaUrl, userApi, messageApi, propertyApi } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import {
@@ -23,8 +25,11 @@ import {
 } from '../common/Badge';
 import { ReportModal } from '../common/ReportModal';
 
-export function PropertyCard({ property, initialSaved, onSaveToggle }) {
+export function PropertyCard({ property, initialSaved, onSaveToggle, onDeleted }) {
   const { user, setUser } = useAuth();
+  const isOwner = Boolean(
+    user?._id && (property.owner?._id === user._id || property.owner === user._id)
+  );
   const toast = useToast();
   const navigate = useNavigate();
 
@@ -286,7 +291,7 @@ export function PropertyCard({ property, initialSaved, onSaveToggle }) {
                   <MessageSquare className="h-3 w-3" />
                   Chat
                 </button>
-                {user && (
+                {user && !isOwner && (
                   <button
                     type="button"
                     onClick={(e) => {
@@ -302,6 +307,40 @@ export function PropertyCard({ property, initialSaved, onSaveToggle }) {
                 )}
               </div>
             </div>
+
+            {isOwner && (
+              <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-800/60">
+                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                  Your Room Transfer Post
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <Link
+                    to={`/my-transfers?edit=${property._id}`}
+                    className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-brand-700"
+                  >
+                    <Edit3 className="h-3 w-3" /> Edit
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={async (e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (!window.confirm('Delete this room transfer post?')) return;
+                      try {
+                        await propertyApi.remove(property._id);
+                        toast.success('Room transfer post deleted.');
+                        onDeleted?.(property._id);
+                      } catch (err) {
+                        toast.error(err.response?.data?.message || 'Could not delete post.');
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+                  >
+                    <Trash2 className="h-3 w-3" /> Delete
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

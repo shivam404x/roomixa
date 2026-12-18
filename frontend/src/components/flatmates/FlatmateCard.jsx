@@ -9,6 +9,8 @@ import {
   Clock,
   MessageSquare,
   Phone,
+  Edit3,
+  Trash2,
 } from 'lucide-react';
 import { VerificationBadge } from '../common/Badge';
 import { formatINR } from '../../data/indianCities';
@@ -21,8 +23,11 @@ export function FlatmateCard({
   profile,
   onStatusChange,
   onSaveToggle,
+  onEditPost,
+  onDeletePost,
 }) {
   const { user, refreshMe } = useAuth();
+  const isOwnPost = Boolean(user?._id && profile?._id === user._id);
   const toast = useToast();
   const navigate = useNavigate();
 
@@ -146,6 +151,11 @@ export function FlatmateCard({
                 <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${needMeta.cls}`}>
                   {needMeta.label}
                 </span>
+                {isOwnPost && (
+                  <span className="rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-extrabold text-white">
+                    Your Post
+                  </span>
+                )}
               </div>
 
               {profile.compatibility && (
@@ -253,78 +263,110 @@ export function FlatmateCard({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handleQuickChat}
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:border-brand-300 hover:text-brand-600 dark:border-slate-700"
-              title="Contact / Request"
-              aria-label="Contact roommate"
-            >
-              <Phone className="h-3.5 w-3.5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleQuickChat}
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:border-brand-300 hover:text-brand-600 dark:border-slate-700"
-              title="Chat"
-              aria-label="Chat with roommate"
-            >
-              <MessageSquare className="h-3.5 w-3.5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleSave}
-              className={`flex h-7 w-7 items-center justify-center rounded-full border transition ${
-                isSaved
-                  ? 'border-brand-300 bg-brand-50 text-brand-600 dark:border-brand-800 dark:bg-brand-950/60'
-                  : 'border-slate-200 text-slate-500 hover:border-brand-300 hover:text-brand-600 dark:border-slate-700'
-              }`}
-              title={isSaved ? 'Saved' : 'Save profile'}
-              aria-label="Save profile"
-            >
-              <Bookmark className={`h-3.5 w-3.5 ${isSaved ? 'fill-current' : ''}`} />
-            </button>
-
-            {connStatus === 'accepted' ? (
-              <button
-                type="button"
-                onClick={handleQuickChat}
-                className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-brand-700"
-              >
-                <MessageSquare className="h-3 w-3" /> Chat
-              </button>
-            ) : connStatus === 'pending_sent' ? (
-              <button
-                disabled
-                className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500 dark:bg-slate-800"
-              >
-                <Clock className="h-3 w-3" /> Sent
-              </button>
-            ) : connStatus === 'pending_received' ? (
-              <Link
-                to="/connections"
-                className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-semibold text-white"
-              >
-                <Check className="h-3 w-3" /> Respond
-              </Link>
+            {isOwnPost ? (
+              <>
+                {onEditPost ? (
+                  <button
+                    type="button"
+                    onClick={onEditPost}
+                    className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700 hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-950/60 dark:text-brand-300"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" /> Edit
+                  </button>
+                ) : (
+                  <Link
+                    to="/roommates?postNeed=1"
+                    className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700 hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-950/60 dark:text-brand-300"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" /> Edit
+                  </Link>
+                )}
+                {onDeletePost && (
+                  <button
+                    type="button"
+                    onClick={onDeletePost}
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Delete
+                  </button>
+                )}
+              </>
             ) : (
-              <button
-                type="button"
-                onClick={handleConnectClick}
-                className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-brand-700"
-              >
-                <UserPlus className="h-3 w-3" /> Connect
-              </button>
-            )}
+              <>
+                <button
+                  type="button"
+                  onClick={handleQuickChat}
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:border-brand-300 hover:text-brand-600 dark:border-slate-700"
+                  title="Contact / Request"
+                  aria-label="Contact roommate"
+                >
+                  <Phone className="h-3.5 w-3.5" />
+                </button>
 
-            <Link
-              to={`/roommates/${profile._id}`}
-              className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-            >
-              View
-            </Link>
+                <button
+                  type="button"
+                  onClick={handleQuickChat}
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:border-brand-300 hover:text-brand-600 dark:border-slate-700"
+                  title="Chat"
+                  aria-label="Chat with roommate"
+                >
+                  <MessageSquare className="h-3.5 w-3.5" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  className={`flex h-7 w-7 items-center justify-center rounded-full border transition ${
+                    isSaved
+                      ? 'border-brand-300 bg-brand-50 text-brand-600 dark:border-brand-800 dark:bg-brand-950/60'
+                      : 'border-slate-200 text-slate-500 hover:border-brand-300 hover:text-brand-600 dark:border-slate-700'
+                  }`}
+                  title={isSaved ? 'Saved' : 'Save profile'}
+                  aria-label="Save profile"
+                >
+                  <Bookmark className={`h-3.5 w-3.5 ${isSaved ? 'fill-current' : ''}`} />
+                </button>
+
+                {connStatus === 'accepted' ? (
+                  <button
+                    type="button"
+                    onClick={handleQuickChat}
+                    className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-brand-700"
+                  >
+                    <MessageSquare className="h-3 w-3" /> Chat
+                  </button>
+                ) : connStatus === 'pending_sent' ? (
+                  <button
+                    disabled
+                    className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500 dark:bg-slate-800"
+                  >
+                    <Clock className="h-3 w-3" /> Sent
+                  </button>
+                ) : connStatus === 'pending_received' ? (
+                  <Link
+                    to="/connections"
+                    className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-semibold text-white"
+                  >
+                    <Check className="h-3 w-3" /> Respond
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleConnectClick}
+                    className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-brand-700"
+                  >
+                    <UserPlus className="h-3 w-3" /> Connect
+                  </button>
+                )}
+
+                <Link
+                  to={`/roommates/${profile._id}`}
+                  className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  View
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>
