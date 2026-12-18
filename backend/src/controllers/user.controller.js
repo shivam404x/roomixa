@@ -493,6 +493,30 @@ export const getSavedProperties = asyncHandler(async (req, res) => {
   });
 });
 
+export const deleteRoommatePost = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id).select(
+    '+email +phone +latitude +longitude +locationAccuracy +lastLocationUpdatedAt +savedProfiles +savedProperties +blockedUsers +verificationNote'
+  );
+  if (!user) {
+    throw new AppError('User not found.', 404);
+  }
+
+  user.onboardingCompleted = false;
+  user.bio = '';
+  user.societyName = '';
+  user.societyKey = '';
+  user.block = '';
+  user.blockKey = '';
+  user.floor = '';
+  await user.save();
+
+  res.json({
+    success: true,
+    message: 'Your roommate need post has been deleted.',
+    user: sanitizeSelfUser(user),
+  });
+});
+
 export const deleteMyAccount = asyncHandler(async (req, res) => {
   const { confirm } = req.body || {};
   if (confirm !== 'DELETE') {

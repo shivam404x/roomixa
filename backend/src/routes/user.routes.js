@@ -11,6 +11,7 @@ import {
   blockUser,
   unblockUser,
   getBlockedUsers,
+  deleteRoommatePost,
   deleteMyAccount,
 } from '../controllers/user.controller.js';
 import { protect, optionalAuth } from '../middleware/auth.js';
@@ -18,6 +19,7 @@ import { protect, optionalAuth } from '../middleware/auth.js';
 const router = Router();
 
 router.put('/profile', protect, updateProfile);
+router.delete('/me/roommate-post', protect, deleteRoommatePost);
 router.delete('/me', protect, deleteMyAccount);
 router.put('/location', protect, updateGpsLocation);
 router.post('/verification-request', protect, requestVerification);

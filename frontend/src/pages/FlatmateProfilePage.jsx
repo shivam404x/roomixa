@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   ArrowLeft,
   ShieldCheck,
+  Trash2,
 } from 'lucide-react';
 import { userApi, connectionApi, messageApi, resolveMediaUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -29,7 +30,7 @@ import { formatINR } from '../data/indianCities';
 
 export function FlatmateProfilePage() {
   const { id } = useParams();
-  const { user } = useAuth();
+  const { user, setUser, refreshMe } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
 
@@ -303,12 +304,34 @@ export function FlatmateProfilePage() {
                 )}
               </div>
             ) : (
-              <Link
-                to="/settings"
-                className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white dark:bg-white dark:text-slate-900"
-              >
-                Edit My Profile
-              </Link>
+              <div className="flex flex-wrap gap-2">
+                {user?.onboardingCompleted && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!window.confirm('Delete your public roommate need post?')) return;
+                      try {
+                        const res = await userApi.deleteRoommatePost();
+                        setUser(res.data.user);
+                        await refreshMe();
+                        toast.success('Your roommate need post has been deleted.');
+                        navigate('/roommates');
+                      } catch (err) {
+                        toast.error(err.response?.data?.message || 'Could not delete post.');
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+                  >
+                    <Trash2 className="h-4 w-4" /> Delete Post
+                  </button>
+                )}
+                <Link
+                  to="/settings"
+                  className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white dark:bg-white dark:text-slate-900"
+                >
+                  Edit My Profile
+                </Link>
+              </div>
             )}
           </div>
         </div>

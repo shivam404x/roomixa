@@ -15,7 +15,7 @@ import {
   ArrowRight,
   MapPin,
   PlusCircle,
-  EyeOff,
+  Trash2,
 } from 'lucide-react';
 import { matchApi, societyApi, userApi } from '../services/api';
 import { INDIAN_CITIES, POPULAR_COLLEGES, getLocalitiesForCity } from '../data/indianCities';
@@ -270,19 +270,27 @@ export function FindFlatmatesPage() {
     }
   };
 
-  const handleHideMyPost = async () => {
+  const handleDeleteMyPost = async () => {
+    if (
+      !window.confirm(
+        'Apna roommate need post delete karna chahte hain? Aapka account aur chats safe rahengi.'
+      )
+    ) {
+      return;
+    }
     try {
-      const { data } = await userApi.updateProfile({ onboardingCompleted: false });
+      const { data } = await userApi.deleteRoommatePost();
       setUser(data.user);
       await refreshMe();
-      toast.success('Your roommate post is hidden. You can still browse & chat anytime.');
+      setPostNeedOpen(false);
+      toast.success('Your roommate need post has been deleted.');
       fetchFlatmates(filters, coords);
       societyApi
         .list(directoryCity === 'All' ? {} : { city: directoryCity })
         .then((res) => setDirectorySocieties(res.data.societies || []))
         .catch(() => {});
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not hide post.');
+      toast.error(err.response?.data?.message || 'Could not delete roommate post.');
     }
   };
 
@@ -456,11 +464,11 @@ export function FindFlatmatesPage() {
           {user?.onboardingCompleted && (
             <button
               type="button"
-              onClick={handleHideMyPost}
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 hover:border-rose-300 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-              title="Pause/hide your public roommate post"
+              onClick={handleDeleteMyPost}
+              className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+              title="Delete your public roommate need post"
             >
-              <EyeOff className="h-3.5 w-3.5" /> Hide Post
+              <Trash2 className="h-3.5 w-3.5" /> Delete My Post
             </button>
           )}
 
@@ -1271,22 +1279,35 @@ export function FindFlatmatesPage() {
             />
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-            <button
-              type="button"
-              onClick={() => setPostNeedOpen(false)}
-              className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={postingNeed}
-              className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-2 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-60"
-            >
-              {postingNeed && <Loader2 className="h-4 w-4 animate-spin" />}
-              Publish Need Live
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+            <div>
+              {user?.onboardingCompleted && (
+                <button
+                  type="button"
+                  onClick={handleDeleteMyPost}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+                >
+                  <Trash2 className="h-4 w-4" /> Delete Post
+                </button>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setPostNeedOpen(false)}
+                className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={postingNeed}
+                className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-2 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-60"
+              >
+                {postingNeed && <Loader2 className="h-4 w-4 animate-spin" />}
+                Publish Need Live
+              </button>
+            </div>
           </div>
         </form>
       </Modal>

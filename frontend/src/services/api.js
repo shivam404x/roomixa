@@ -95,6 +95,7 @@ export const userApi = {
   blockUser: (id) => api.post(`/users/block/${id}`),
   unblockUser: (id) => api.delete(`/users/block/${id}`),
   getBlocked: () => api.get('/users/blocked'),
+  deleteRoommatePost: () => api.delete('/users/me/roommate-post'),
   deleteAccount: (confirm = 'DELETE') => api.delete('/users/me', { data: { confirm } }),
 };
 
