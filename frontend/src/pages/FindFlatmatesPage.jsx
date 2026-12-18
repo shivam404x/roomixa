@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Search,
   SlidersHorizontal,
@@ -10,8 +10,12 @@ import {
   Loader2,
   Building,
   AlertCircle,
+  Sparkles,
+  ShieldCheck,
+  ArrowRight,
+  MapPin,
 } from 'lucide-react';
-import { matchApi } from '../services/api';
+import { matchApi, societyApi } from '../services/api';
 import { INDIAN_CITIES, POPULAR_COLLEGES, getLocalitiesForCity } from '../data/indianCities';
 import { useAuth } from '../context/AuthContext';
 import { useLocationContext } from '../context/LocationContext';
@@ -42,7 +46,16 @@ export function FindFlatmatesPage() {
   const [flatmates, setFlatmates] = useState([]);
   const [total, setTotal] = useState(0);
   const [societies, setSocieties] = useState([]);
+  const [directorySocieties, setDirectorySocieties] = useState([]);
+  const [directoryLoading, setDirectoryLoading] = useState(true);
+  const [directoryCity, setDirectoryCity] = useState(
+    ['Delhi NCR', 'Gurugram'].includes(searchParams.get('city'))
+      ? searchParams.get('city')
+      : 'All'
+  );
+  const [societyQuery, setSocietyQuery] = useState('');
   const [manualGpsBanner, setManualGpsBanner] = useState(null);
+  const resultsSectionRef = useRef(null);
 
   const [filters, setFilters] = useState({
     q: searchParams.get('q') || '',
@@ -75,6 +88,77 @@ export function FindFlatmatesPage() {
       .then((res) => setSocieties(res.data.societies || []))
       .catch(() => setSocieties([]));
   }, [filters.city, filters.sector]);
+
+  useEffect(() => {
+    setDirectoryLoading(true);
+    const params = directoryCity === 'All' ? {} : { city: directoryCity };
+    societyApi
+      .list(params)
+      .then((res) => setDirectorySocieties(res.data.societies || []))
+      .catch(() => setDirectorySocieties([]))
+      .finally(() => setDirectoryLoading(false));
+  }, [directoryCity]);
+
+  const filteredDirectorySocieties = useMemo(() => {
+    const q = societyQuery.trim().toLowerCase();
+    const list = q
+      ? directorySocieties.filter(
+          (s) =>
+            s.societyName.toLowerCase().includes(q) ||
+            (s.sector || '').toLowerCase().includes(q) ||
+            (s.city || '').toLowerCase().includes(q)
+        )
+      : directorySocieties;
+    return [...list].sort(
+      (a, b) =>
+        (b.totalNeedsCount || 0) - (a.totalNeedsCount || 0) ||
+        (b.availableTransfersCount || 0) - (a.availableTransfersCount || 0) ||
+        a.societyName.localeCompare(b.societyName)
+    );
+  }, [directorySocieties, societyQuery]);
+
+  const selectedSocietyMeta = useMemo(
+    () =>
+      directorySocieties.find(
+        (s) => s.societyName.toLowerCase() === (filters.societyName || '').trim().toLowerCase()
+      ) ||
+      societies.find(
+        (s) => s.societyName.toLowerCase() === (filters.societyName || '').trim().toLowerCase()
+      ),
+    [directorySocieties, societies, filters.societyName]
+  );
+
+  const handleSelectSocietyCard = (soc) => {
+    setFilters((prev) => ({
+      ...prev,
+      city: soc.city || prev.city,
+      sector: '',
+      societyName: soc.societyName,
+      block: '',
+      societyScope: 'all',
+    }));
+    setSearchParams({
+      ...(soc.city ? { city: soc.city } : {}),
+      societyName: soc.societyName,
+    });
+    resultsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handleExploreAllSocieties = () => {
+    setDirectoryCity('All');
+    setSocietyQuery('');
+    setFilters((prev) => ({
+      ...prev,
+      city: 'All',
+      sector: '',
+      societyName: '',
+      block: '',
+      societyScope: 'all',
+      userIntent: 'Any',
+    }));
+    setSearchParams({});
+    resultsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const fetchFlatmates = useCallback(async (activeFilters, activeCoords) => {
     setLoading(true);
@@ -279,6 +363,191 @@ export function FindFlatmatesPage() {
           <span>{gpsMessage.text}</span>
         </div>
       )}
+
+      {/* Animated Delhi & Gurugram Societies Explorer + Explore All */}
+      <section className="animate-fade-up mt-6 overflow-hidden rounded-3xl border border-brand-200/80 bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/50 p-5 shadow-soft dark:border-brand-900/60 dark:from-slate-900 dark:via-slate-900 dark:to-brand-950/60">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-3 py-1 text-[11px] font-bold text-white shadow-sm">
+                <Sparkles className="h-3.5 w-3.5" />
+                Delhi &amp; Gurugram Societies
+              </span>
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-slate-600 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700">
+                {directorySocieties.length} societies listed
+              </span>
+            </div>
+            <h2 className="mt-2 text-lg font-extrabold text-slate-900 dark:text-white">
+              Apni Society chuno ya Explore All se sabhi societies ke log dekho
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Kisi bhi choti ya badi society par click karke dekhein kis ko roommate, room, ya transfer ki need hai.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleExploreAllSocieties}
+            className={`inline-flex shrink-0 items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-extrabold transition-all duration-200 ${
+              !filters.societyName && filters.city === 'All'
+                ? 'bg-brand-600 text-white shadow-md shadow-brand-600/25 ring-2 ring-brand-300 dark:ring-brand-700'
+                : 'border border-brand-200 bg-white text-brand-700 hover:bg-brand-50 dark:border-brand-800 dark:bg-slate-900 dark:text-brand-300'
+            }`}
+          >
+            <Users className="h-4 w-4" />
+            Explore All (Sab Society ke Log)
+          </button>
+        </div>
+
+        {/* City Pills + Live Society Search */}
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { key: 'All', label: 'All Cities' },
+              { key: 'Delhi NCR', label: 'Delhi NCR / New Delhi' },
+              { key: 'Gurugram', label: 'Gurugram' },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setDirectoryCity(tab.key)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all duration-200 ${
+                  directoryCity === tab.key
+                    ? 'bg-slate-900 text-white shadow-sm dark:bg-white dark:text-slate-900'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:border-brand-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full sm:w-80">
+            <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
+            <input
+              type="text"
+              value={societyQuery}
+              onChange={(e) => setSocietyQuery(e.target.value)}
+              placeholder="Search society (U Block, Dwarka, DLF, M3M...)"
+              className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-8 text-xs font-medium focus:border-brand-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+            />
+            {societyQuery && (
+              <button
+                type="button"
+                onClick={() => setSocietyQuery('')}
+                className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-700"
+                aria-label="Clear society search"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Scrollable Interactive Society Cards */}
+        <div className="mt-4 max-h-64 overflow-y-auto pr-1">
+          {directoryLoading ? (
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="h-24 animate-pulse rounded-2xl border border-slate-200 bg-white/70 dark:border-slate-800 dark:bg-slate-900/70"
+                />
+              ))}
+            </div>
+          ) : filteredDirectorySocieties.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-slate-300 bg-white/80 p-6 text-center text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900/60">
+              No society matched &ldquo;{societyQuery}&rdquo;. Try another keyword or switch city tab!
+            </p>
+          ) : (
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredDirectorySocieties.map((soc, idx) => {
+                const isSelected =
+                  filters.societyName &&
+                  filters.societyName.toLowerCase() === soc.societyName.toLowerCase();
+                return (
+                  <div
+                    key={soc.societyKey || soc.societyName}
+                    style={{ animationDelay: `${Math.min(idx, 12) * 20}ms` }}
+                    onClick={() => handleSelectSocietyCard(soc)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleSelectSocietyCard(soc);
+                      }
+                    }}
+                    className={`animate-pop-in group cursor-pointer rounded-2xl border p-3.5 transition-all duration-200 hover:-translate-y-0.5 ${
+                      isSelected
+                        ? 'border-brand-600 bg-brand-50/90 shadow-md ring-2 ring-brand-500/30 dark:border-brand-500 dark:bg-brand-950/60'
+                        : 'border-slate-200/90 bg-white/95 hover:border-brand-300 hover:shadow-card dark:border-slate-800 dark:bg-slate-900/90'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-1.5 truncate text-xs font-extrabold text-slate-900 group-hover:text-brand-700 dark:text-white dark:group-hover:text-brand-300">
+                          <Building className="h-3.5 w-3.5 shrink-0 text-brand-600" />
+                          <span className="truncate">{soc.societyName}</span>
+                        </p>
+                        <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                          <MapPin className="h-3 w-3 shrink-0" />
+                          <span className="truncate">
+                            {[soc.sector, soc.city].filter(Boolean).join(' • ')}
+                          </span>
+                        </p>
+                      </div>
+                      {soc.verificationStatus === 'verified' && (
+                        <ShieldCheck
+                          className="h-4 w-4 shrink-0 text-emerald-600"
+                          title="Verified Society"
+                        />
+                      )}
+                    </div>
+
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5">
+                      <div className="flex flex-wrap gap-1">
+                        {soc.lookingForRoommateCount > 0 && (
+                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                            {soc.lookingForRoommateCount} need roommate
+                          </span>
+                        )}
+                        {soc.lookingForRoomCount > 0 && (
+                          <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-800 dark:bg-sky-950 dark:text-sky-300">
+                            {soc.lookingForRoomCount} need room
+                          </span>
+                        )}
+                        {soc.availableTransfersCount > 0 && (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                            {soc.availableTransfersCount} transfer
+                          </span>
+                        )}
+                        {!soc.lookingForRoommateCount &&
+                          !soc.lookingForRoomCount &&
+                          !soc.availableTransfersCount && (
+                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                              {soc.availableRoommatesCount > 0
+                                ? `${soc.availableRoommatesCount} member(s)`
+                                : 'Click to check needs'}
+                            </span>
+                          )}
+                      </div>
+
+                      <Link
+                        to={`/societies/${soc.societyKey || soc._id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-0.5 text-[11px] font-bold text-brand-700 hover:underline dark:text-brand-300"
+                      >
+                        Hub <ArrowRight className="h-3 w-3" />
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Society-Based Priority Scope Pills */}
       <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -546,8 +815,74 @@ export function FindFlatmatesPage() {
         }
       />
 
-      {/* Results Grid */}
-      <div className="mt-8">
+      {/* Results Grid Header + Need Filter Tabs */}
+      <div ref={resultsSectionRef} className="mt-8 scroll-mt-20">
+        <div className="animate-slide-down mb-4 flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-900">
+          <div>
+            {filters.societyName ? (
+              <>
+                <p className="text-xs font-bold uppercase tracking-wide text-brand-600">
+                  Selected Society Needs
+                </p>
+                <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                  {filters.societyName} ({total} {total === 1 ? 'person' : 'people'})
+                </h2>
+              </>
+            ) : (
+              <>
+                <p className="text-xs font-bold uppercase tracking-wide text-brand-600">
+                  Explore All Societies Together
+                </p>
+                <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                  Sabhi Societies ke Log ({total} active)
+                </h2>
+              </>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { key: 'Any', label: 'All Needs' },
+              { key: 'need_roommate', label: 'Need Roommate' },
+              { key: 'need_room', label: 'Need Room' },
+              { key: 'leaving_room', label: 'Leaving / Transfer' },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => updateFilter('userIntent', tab.key)}
+                className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                  filters.userIntent === tab.key
+                    ? 'bg-brand-600 text-white shadow-sm'
+                    : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-brand-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+
+            {filters.societyName && (
+              <>
+                {selectedSocietyMeta?.societyKey && (
+                  <Link
+                    to={`/societies/${selectedSocietyMeta.societyKey}`}
+                    className="inline-flex items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700 hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-950/60 dark:text-brand-300"
+                  >
+                    Society Hub <ArrowRight className="h-3 w-3" />
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={handleExploreAllSocieties}
+                  className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                >
+                  Explore All
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
         {loading ? (
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
@@ -557,15 +892,33 @@ export function FindFlatmatesPage() {
         ) : flatmates.length === 0 ? (
           <EmptyState
             icon={Users}
-            title="No roommates match these society/location filters"
-            description="Try expanding your scope to Same Sector or Nearby Sectors, or clearing block filters."
+            title={
+              filters.societyName
+                ? `Abhi ${filters.societyName} me koi active need post nahi hai`
+                : 'No roommates match these society/location filters'
+            }
+            description={
+              filters.societyName
+                ? 'Explore All par click karke baaki societies ke log dekhein, ya Room Transfers check karein.'
+                : 'Try expanding your scope to Same Sector or Nearby Sectors, or clearing block filters.'
+            }
             action={
-              <button
-                onClick={resetFilters}
-                className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white"
-              >
-                Show All Roommates
-              </button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <button
+                  onClick={handleExploreAllSocieties}
+                  className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
+                >
+                  Explore All Societies
+                </button>
+                {filters.societyName && (
+                  <Link
+                    to={`/room-transfer?societyName=${encodeURIComponent(filters.societyName)}`}
+                    className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-100"
+                  >
+                    Check Room Transfers
+                  </Link>
+                )}
+              </div>
             }
           />
         ) : (

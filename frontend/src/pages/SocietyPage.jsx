@@ -77,15 +77,23 @@ export function SocietyPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <Link
-        to="/dashboard"
-        className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-600 dark:text-slate-300"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to Dashboard
-      </Link>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <Link
+          to="/dashboard"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-600 dark:text-slate-300"
+        >
+          <ArrowLeft className="h-4 w-4" /> Back to Dashboard
+        </Link>
+        <Link
+          to="/roommates"
+          className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-xs font-bold text-brand-700 hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-950/60 dark:text-brand-300"
+        >
+          <Users className="h-3.5 w-3.5" /> Explore All Societies →
+        </Link>
+      </div>
 
       {/* Society Header & Real Analytics */}
-      <div className="rounded-3xl border border-brand-200 bg-gradient-to-r from-brand-50 via-white to-emerald-50 p-6 shadow-soft sm:p-8 dark:border-brand-800 dark:from-slate-900 dark:to-brand-950">
+      <div className="animate-fade-up rounded-3xl border border-brand-200 bg-gradient-to-r from-brand-50 via-white to-emerald-50 p-6 shadow-soft sm:p-8 dark:border-brand-800 dark:from-slate-900 dark:to-brand-950">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div>
             <div className="flex flex-wrap items-center gap-2">

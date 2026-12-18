@@ -5,7 +5,7 @@ import { AppError, asyncHandler } from '../middleware/errorHandler.js';
 import { sanitizePublicUser } from '../utils/sanitize.js';
 import { calculateCompatibility } from '../utils/compatibility.js';
 import { buildRoommateDistance, haversineDistanceKm, isValidCoordPair } from '../utils/distance.js';
-import { normalizeCompactKey, resolveCanonicalLocation } from '../utils/locations.js';
+import { buildCityMatchCondition, normalizeCompactKey, resolveCanonicalLocation } from '../utils/locations.js';
 
 async function attachSocietyCounts(societies, viewerId = null) {
   if (!societies.length) return [];
@@ -24,7 +24,7 @@ async function attachSocietyCounts(societies, viewerId = null) {
     listingCategory: 'room_transfer',
   };
 
-  const [userCounts, roommateSeekingCounts, propCounts] = await Promise.all([
+  const [userCounts, roommateSeekingCounts, roomSeekingCounts, propCounts] = await Promise.all([
     User.aggregate([
       { $match: userMatch },
       { $group: { _id: '$societyKey', count: { $sum: 1 } } },
@@ -33,7 +33,16 @@ async function attachSocietyCounts(societies, viewerId = null) {
       {
         $match: {
           ...userMatch,
-          userIntent: { $in: ['need_roommate', 'need_room'] },
+          userIntent: 'need_roommate',
+        },
+      },
+      { $group: { _id: '$societyKey', count: { $sum: 1 } } },
+    ]),
+    User.aggregate([
+      {
+        $match: {
+          ...userMatch,
+          userIntent: 'need_room',
         },
       },
       { $group: { _id: '$societyKey', count: { $sum: 1 } } },
@@ -45,11 +54,14 @@ async function attachSocietyCounts(societies, viewerId = null) {
   ]);
 
   const userMap = new Map(userCounts.map((c) => [c._id, c.count]));
-  const seekingMap = new Map(roommateSeekingCounts.map((c) => [c._id, c.count]));
+  const seekingRoommateMap = new Map(roommateSeekingCounts.map((c) => [c._id, c.count]));
+  const seekingRoomMap = new Map(roomSeekingCounts.map((c) => [c._id, c.count]));
   const propMap = new Map(propCounts.map((c) => [c._id, c.count]));
 
   return societies.map((s) => {
     const obj = typeof s.toObject === 'function' ? s.toObject() : { ...s };
+    const needRoommate = seekingRoommateMap.get(obj.societyKey) || 0;
+    const needRoom = seekingRoomMap.get(obj.societyKey) || 0;
     return {
       _id: obj._id,
       societyName: obj.societyName,
@@ -65,7 +77,9 @@ async function attachSocietyCounts(societies, viewerId = null) {
       latitude: obj.latitude,
       longitude: obj.longitude,
       availableRoommatesCount: userMap.get(obj.societyKey) || 0,
-      lookingForRoommateCount: seekingMap.get(obj.societyKey) || 0,
+      lookingForRoommateCount: needRoommate,
+      lookingForRoomCount: needRoom,
+      totalNeedsCount: needRoommate + needRoom,
       availableTransfersCount: propMap.get(obj.societyKey) || 0,
     };
   });
@@ -73,22 +87,26 @@ async function attachSocietyCounts(societies, viewerId = null) {
 
 export const listSocieties = asyncHandler(async (req, res) => {
   const { city, sector, q, verifiedOnly } = req.query;
-  const filter = {};
-  if (city && city !== 'All') {
-    filter.city = new RegExp(`^${city.trim()}$`, 'i');
+  const andConditions = [];
+  const cityCondition = buildCityMatchCondition(city);
+  if (cityCondition) {
+    andConditions.push(cityCondition);
   }
   if (sector && sector.trim()) {
-    filter.sector = new RegExp(sector.trim(), 'i');
+    andConditions.push({ sector: new RegExp(sector.trim(), 'i') });
   }
   if (verifiedOnly === 'true') {
-    filter.verificationStatus = 'verified';
+    andConditions.push({ verificationStatus: 'verified' });
   }
   if (q && q.trim()) {
     const regex = new RegExp(q.trim(), 'i');
-    filter.$or = [{ societyName: regex }, { sector: regex }, { city: regex }];
+    andConditions.push({
+      $or: [{ societyName: regex }, { sector: regex }, { locality: regex }, { city: regex }],
+    });
   }
 
-  const docs = await Society.find(filter).sort({ verificationStatus: -1, societyName: 1 }).limit(100);
+  const filter = andConditions.length ? { $and: andConditions } : {};
+  const docs = await Society.find(filter).sort({ verificationStatus: -1, societyName: 1 }).limit(300);
   const societies = await attachSocietyCounts(docs, req.user?._id);
 
   res.json({

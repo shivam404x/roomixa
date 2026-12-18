@@ -9,6 +9,48 @@ import { Society } from '../models/Society.js';
 import { CANONICAL_SOCIETIES, normalizeCompactKey, resolveCanonicalLocation } from './locations.js';
 import { isValidCoordPair } from './distance.js';
 
+export async function syncCanonicalSocieties() {
+  if (!CANONICAL_SOCIETIES.length) return { upserted: 0 };
+
+  const ops = CANONICAL_SOCIETIES.map((s) => {
+    const societyKey = normalizeCompactKey(s.societyName);
+    const hasCoords = isValidCoordPair(s.latitude, s.longitude);
+    return {
+      updateOne: {
+        filter: { societyKey },
+        update: {
+          $setOnInsert: {
+            societyName: s.societyName,
+            societyKey,
+            country: 'India',
+            state: s.state || '',
+            city: s.city,
+            sector: s.sector,
+            locality: s.sector,
+            blocks: s.blocks || [],
+            latitude: s.latitude ?? null,
+            longitude: s.longitude ?? null,
+            ...(hasCoords
+              ? {
+                  location: {
+                    type: 'Point',
+                    coordinates: [s.longitude, s.latitude],
+                  },
+                }
+              : {}),
+            verificationStatus: 'verified',
+            verifiedAt: new Date(),
+          },
+        },
+        upsert: true,
+      },
+    };
+  });
+
+  const res = await Society.bulkWrite(ops, { ordered: false });
+  return { upserted: res.upsertedCount || 0, totalCatalog: CANONICAL_SOCIETIES.length };
+}
+
 export async function seedDatabase({ force = false } = {}) {
   const existingUsers = await User.countDocuments();
   if (existingUsers > 0 && !force) {

@@ -4,7 +4,7 @@ import { env } from './config/env.js';
 import { connectDB, isUsingInMemoryDb } from './config/db.js';
 import { createApp } from './app.js';
 import { registerChatSocket } from './socket/chatSocket.js';
-import { seedDatabase } from './utils/seedData.js';
+import { seedDatabase, syncCanonicalSocieties } from './utils/seedData.js';
 import { registerGracefulShutdown } from './utils/shutdown.js';
 
 async function bootstrap() {
@@ -14,6 +14,16 @@ async function bootstrap() {
     );
   } else {
     await connectDB();
+    try {
+      const syncRes = await syncCanonicalSocieties();
+      if (syncRes.upserted > 0) {
+        console.log(
+          `[Societies] Synced ${syncRes.upserted} canonical societies (total catalog: ${syncRes.totalCatalog})`
+        );
+      }
+    } catch (err) {
+      console.warn('[Societies Sync Warning]', err.message);
+    }
   }
 
   if (isUsingInMemoryDb() && env.nodeEnv !== 'production') {

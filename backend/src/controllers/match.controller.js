@@ -10,6 +10,7 @@ import { buildRoommateDistance, haversineDistanceKm, isValidCoordPair } from '..
 import {
   CANONICAL_SOCIETIES,
   LOCATION_CATALOG,
+  buildCityMatchCondition,
   getNearbySectors,
   normalizeCompactKey,
   normalizeKey,
@@ -86,6 +87,7 @@ export const getLocationCatalog = asyncHandler(async (req, res) => {
       societyName: s.societyName,
       societyKey: s.societyKey,
       city: s.city,
+      state: s.state,
       sector: s.sector,
       blocks: s.blocks || [],
       verificationStatus: s.verificationStatus,
@@ -100,6 +102,7 @@ export const getLocationCatalog = asyncHandler(async (req, res) => {
         societyName: s.societyName,
         societyKey: key,
         city: s.city,
+        state: s.state,
         sector: s.sector,
         blocks: s.blocks || [],
         verificationStatus: 'verified',
@@ -111,11 +114,22 @@ export const getLocationCatalog = asyncHandler(async (req, res) => {
   let societies = Array.from(societyMap.values());
   if (city && city !== 'All') {
     const cityK = normalizeKey(city);
-    societies = societies.filter((s) => !s.city || normalizeKey(s.city) === cityK);
+    societies = societies.filter((s) => {
+      if (!s.city) return true;
+      const sc = normalizeKey(s.city);
+      const ss = normalizeKey(s.state || '');
+      if (cityK === 'gurugram' || cityK === 'gurgaon') {
+        return sc === 'gurugram' || sc === 'gurgaon' || (sc === 'delhi ncr' && ss === 'haryana');
+      }
+      if (cityK === 'delhi' || cityK === 'new delhi' || cityK === 'delhi ncr') {
+        return sc === 'delhi' || sc === 'new delhi' || sc === 'delhi ncr';
+      }
+      return sc === cityK;
+    });
   }
   if (sector && sector.trim()) {
     const secK = normalizeKey(sector);
-    societies = societies.filter((s) => !s.sector || normalizeKey(s.sector) === secK);
+    societies = societies.filter((s) => !s.sector || normalizeKey(s.sector).includes(secK));
   }
 
   res.json({
@@ -176,7 +190,10 @@ export const discoverFlatmates = asyncHandler(async (req, res) => {
     filter.state = new RegExp(`^${state.trim()}$`, 'i');
   }
   if (city && city !== 'All') {
-    filter.city = new RegExp(`^${city.trim()}$`, 'i');
+    const cityCond = buildCityMatchCondition(city);
+    if (cityCond) {
+      filter.$and = [...(filter.$and || []), cityCond];
+    }
   }
   if (college && college.trim()) {
     const cRegex = new RegExp(college.trim(), 'i');

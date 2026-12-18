@@ -26,11 +26,21 @@ export default {
         card: '0 2px 14px -4px rgba(15, 23, 42, 0.06)',
       },
       animation: {
-        'fade-up': 'fadeUp 0.3s ease-out both',
+        'fade-up': 'fadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both',
+        'pop-in': 'popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both',
+        'slide-down': 'slideDown 0.26s ease-out both',
       },
       keyframes: {
         fadeUp: {
-          '0%': { opacity: '0', transform: 'translateY(8px)' },
+          '0%': { opacity: '0', transform: 'translateY(10px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        popIn: {
+          '0%': { opacity: '0', transform: 'scale(0.97) translateY(6px)' },
+          '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+        },
+        slideDown: {
+          '0%': { opacity: '0', transform: 'translateY(-6px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
       },

@@ -24,3 +24,11 @@
   font-family: inherit;
   z-index: 1;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-pop-in,
+  .animate-slide-down {
+    animation: none !important;
+  }
+}

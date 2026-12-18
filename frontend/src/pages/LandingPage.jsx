@@ -9,6 +9,7 @@ import {
   ArrowRight,
   MapPin,
   GraduationCap,
+  Building,
 } from 'lucide-react';
 import { propertyApi, matchApi } from '../services/api';
 import { PropertyCard } from '../components/flats/PropertyCard';
@@ -181,6 +182,43 @@ export function LandingPage() {
               Explore Room Transfers <ArrowRight className="h-4 w-4" />
             </span>
           </Link>
+        </div>
+
+        {/* Delhi & Gurugram Society Directory Quick-Launch */}
+        <div className="animate-fade-up mt-6 flex flex-col justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-card sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 dark:bg-brand-950/60">
+              <Building className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                Delhi &amp; Gurugram Societies — Chhoti aur Badi Sabhi Societies
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Apni society par click karein aur dekhein kis ko roommate, room, ya transfer ki need hai.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/roommates?city=Delhi%20NCR"
+              className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:-translate-y-0.5 hover:border-brand-400 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              Delhi NCR Societies
+            </Link>
+            <Link
+              to="/roommates?city=Gurugram"
+              className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:-translate-y-0.5 hover:border-brand-400 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              Gurugram Societies
+            </Link>
+            <Link
+              to="/roommates"
+              className="inline-flex items-center gap-1 rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-brand-700"
+            >
+              Explore All Societies <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
       </section>
 

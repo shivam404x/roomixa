@@ -103,10 +103,25 @@ export function FlatmateCard({
   const societyBlockLine = [profile.societyName, profile.block].filter(Boolean).join(' • ');
 
   const distanceText = profile.distanceInfo?.label || 'Enable location to see distance';
+  const needMeta =
+    profile.userIntent === 'need_room'
+      ? {
+          label: 'Needs a Room',
+          cls: 'bg-sky-50 text-sky-700 ring-1 ring-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-800',
+        }
+      : profile.userIntent === 'leaving_room'
+      ? {
+          label: 'Leaving Room / Transfer',
+          cls: 'bg-amber-50 text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800',
+        }
+      : {
+          label: 'Needs a Roommate',
+          cls: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800',
+        };
 
   return (
     <>
-      <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-card transition hover:border-brand-300 hover:shadow-soft dark:border-slate-800 dark:bg-slate-900">
+      <div className="animate-fade-up flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-soft dark:border-slate-800 dark:bg-slate-900">
         {/* Main Horizontal Row (Profile Photo on Left + Compact Info on Right) */}
         <div className="flex items-start gap-4">
           <Link to={`/roommates/${profile._id}`} className="shrink-0">
@@ -132,6 +147,9 @@ export function FlatmateCard({
                   {profile.age ? `, ${profile.age}` : ''}
                 </Link>
                 <VerificationBadge status={profile.verificationStatus} size="xs" />
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${needMeta.cls}`}>
+                  {needMeta.label}
+                </span>
               </div>
 
               {profile.compatibility && (
@@ -157,9 +175,18 @@ export function FlatmateCard({
                 <span className="truncate">{citySectorLine}</span>
               </p>
               {societyBlockLine && (
-                <p className="truncate pl-4 font-medium text-slate-700 dark:text-slate-200">
-                  {societyBlockLine}
-                </p>
+                profile.societyKey ? (
+                  <Link
+                    to={`/societies/${profile.societyKey}`}
+                    className="block truncate pl-4 font-semibold text-brand-700 hover:underline dark:text-brand-300"
+                  >
+                    {societyBlockLine}
+                  </Link>
+                ) : (
+                  <p className="truncate pl-4 font-medium text-slate-700 dark:text-slate-200">
+                    {societyBlockLine}
+                  </p>
+                )
               )}
               <p
                 className={`truncate pl-4 text-[11px] font-semibold ${
