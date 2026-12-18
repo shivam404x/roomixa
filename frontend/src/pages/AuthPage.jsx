@@ -165,12 +165,12 @@ export function AuthPage({ mode: propMode }) {
         const { data } = await authApi.login({ email, password });
         setSession(data.token, data.user);
         toast.success(`Welcome back, ${data.user.fullName.split(' ')[0]}!`);
-        navigate(data.user.onboardingCompleted ? '/dashboard' : '/onboarding');
+        navigate('/roommates');
       } else if (mode === 'signup') {
         const { data } = await authApi.register({ fullName, email, password });
         setSession(data.token, data.user);
-        toast.success('Account created! Let us set up your student/flatmate profile.');
-        navigate('/onboarding');
+        toast.success('Account created! Explore societies or post a roommate need anytime.');
+        navigate('/roommates');
       } else if (mode === 'forgot') {
         const { data } = await authApi.forgotPassword(email);
         toast.success(data.message);
@@ -193,7 +193,7 @@ export function AuthPage({ mode: propMode }) {
       const { data } = await authApi.google({ accessToken });
       setSession(data.token, data.user);
       toast.success(`Signed in with Gmail as ${data.user.fullName}`);
-      navigate(data.user.onboardingCompleted ? '/dashboard' : '/onboarding');
+      navigate('/roommates');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Gmail / Google authentication failed.');
     } finally {
@@ -223,7 +223,7 @@ export function AuthPage({ mode: propMode }) {
             const { data } = await authApi.facebook(accessToken);
             setSession(data.token, data.user);
             toast.success(`Signed in with Facebook as ${data.user.fullName}`);
-            navigate(data.user.onboardingCompleted ? '/dashboard' : '/onboarding');
+            navigate('/roommates');
           } catch (err) {
             toast.error(err.response?.data?.message || 'Facebook login failed on server.');
           } finally {

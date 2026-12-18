@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search,
   SlidersHorizontal,
@@ -14,16 +14,21 @@ import {
   ShieldCheck,
   ArrowRight,
   MapPin,
+  PlusCircle,
+  EyeOff,
 } from 'lucide-react';
-import { matchApi, societyApi } from '../services/api';
+import { matchApi, societyApi, userApi } from '../services/api';
 import { INDIAN_CITIES, POPULAR_COLLEGES, getLocalitiesForCity } from '../data/indianCities';
 import { useAuth } from '../context/AuthContext';
 import { useLocationContext } from '../context/LocationContext';
+import { useToast } from '../context/ToastContext';
 import { FlatmateCard } from '../components/flatmates/FlatmateCard';
 import { SkeletonCard } from '../components/common/SkeletonCard';
 import { EmptyState } from '../components/common/EmptyState';
 import { CityCombobox } from '../components/common/CityCombobox';
 import { SavedSearchPanel } from '../components/common/SavedSearchPanel';
+import { Modal } from '../components/common/Modal';
+import { LocationSelector } from '../components/common/LocationSelector';
 import { useDebounce } from '../hooks/useDebounce';
 
 const SOCIETY_SCOPES = [
@@ -37,9 +42,11 @@ const SOCIETY_SCOPES = [
 ];
 
 export function FindFlatmatesPage() {
-  const { user } = useAuth();
+  const { user, setUser, refreshMe } = useAuth();
   const { coords, gpsState, gpsError, poorAccuracy, locationAccuracy, detectedLocation, refreshLocation } =
     useLocationContext();
+  const toast = useToast();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [showFilters, setShowFilters] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -55,6 +62,36 @@ export function FindFlatmatesPage() {
   );
   const [societyQuery, setSocietyQuery] = useState('');
   const [manualGpsBanner, setManualGpsBanner] = useState(null);
+  const [postNeedOpen, setPostNeedOpen] = useState(false);
+  const [postingNeed, setPostingNeed] = useState(false);
+  const [needForm, setNeedForm] = useState({
+    userIntent: user?.userIntent || 'need_roommate',
+    professionStatus: user?.professionStatus || 'Student',
+    college: user?.college || '',
+    company: user?.company || '',
+    freelanceField: user?.freelanceField || '',
+    age: user?.age || 21,
+    gender: user?.gender && user.gender !== 'Prefer not to say' ? user.gender : 'Male',
+    country: user?.country || 'India',
+    state: user?.state || 'Delhi',
+    city: user?.city || 'Delhi NCR',
+    sector: user?.sector || '',
+    locality: user?.locality || '',
+    societyName: user?.societyName || '',
+    block: user?.block || '',
+    floor: user?.floor || '',
+    coordinates: user?.coordinates || null,
+    budgetMin: user?.budgetMin || 7000,
+    budgetMax: user?.budgetMax || 16000,
+    roomSharingPreference: user?.roomSharingPreference || 'Double Sharing',
+    moveInTimeline: user?.moveInTimeline || 'Immediately',
+    foodPreference: user?.foodPreference || 'Vegetarian',
+    smoking: user?.smoking || 'Never',
+    drinking: user?.drinking || 'Socially',
+    sleepSchedule: user?.sleepSchedule || 'Flexible',
+    cleanliness: user?.cleanliness || 'Moderately Tidy',
+    bio: user?.bio || '',
+  });
   const resultsSectionRef = useRef(null);
 
   const [filters, setFilters] = useState({
@@ -142,6 +179,111 @@ export function FindFlatmatesPage() {
       societyName: soc.societyName,
     });
     resultsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const openPostNeedModal = () => {
+    if (!user) {
+      toast.info('Sign in first to post your roommate need.');
+      navigate('/login');
+      return;
+    }
+    setNeedForm((prev) => ({
+      ...prev,
+      userIntent: user.userIntent || prev.userIntent,
+      professionStatus: user.professionStatus || prev.professionStatus,
+      college: user.college || (user.professionStatus === 'Student' ? user.organization || '' : ''),
+      company:
+        user.company ||
+        (user.professionStatus === 'Working Professional' ? user.organization || '' : ''),
+      freelanceField: user.freelanceField || '',
+      age: user.age || prev.age,
+      gender: user.gender && user.gender !== 'Prefer not to say' ? user.gender : prev.gender,
+      country: user.country || prev.country,
+      state: user.state || prev.state,
+      city: user.city || (filters.city !== 'All' ? filters.city : prev.city),
+      sector: user.sector || prev.sector,
+      locality: user.locality || prev.locality,
+      societyName: user.societyName || filters.societyName || prev.societyName,
+      block: user.block || prev.block,
+      floor: user.floor || prev.floor,
+      budgetMin: user.budgetMin || prev.budgetMin,
+      budgetMax: user.budgetMax || prev.budgetMax,
+      roomSharingPreference: user.roomSharingPreference || prev.roomSharingPreference,
+      moveInTimeline: user.moveInTimeline || prev.moveInTimeline,
+      foodPreference: user.foodPreference || prev.foodPreference,
+      smoking: user.smoking || prev.smoking,
+      drinking: user.drinking || prev.drinking,
+      sleepSchedule: user.sleepSchedule || prev.sleepSchedule,
+      cleanliness: user.cleanliness || prev.cleanliness,
+      bio: user.bio || prev.bio,
+    }));
+    setPostNeedOpen(true);
+  };
+
+  const handlePublishRoommateNeed = async (e) => {
+    e.preventDefault();
+    if (!needForm.societyName?.trim()) {
+      toast.error('Please select or enter your Society / Area name.');
+      return;
+    }
+    if (needForm.professionStatus === 'Student' && !needForm.college?.trim()) {
+      toast.error('Please enter your College / University name.');
+      return;
+    }
+    if (needForm.professionStatus === 'Working Professional' && !needForm.company?.trim()) {
+      toast.error('Please enter your Company name.');
+      return;
+    }
+    if (Number(needForm.budgetMin) > Number(needForm.budgetMax)) {
+      toast.error('Minimum budget cannot exceed maximum budget.');
+      return;
+    }
+    setPostingNeed(true);
+    try {
+      const derivedOrg =
+        needForm.professionStatus === 'Student'
+          ? needForm.college.trim()
+          : needForm.professionStatus === 'Working Professional'
+          ? needForm.company.trim()
+          : needForm.freelanceField.trim() || 'Self-Employed';
+      const { data } = await userApi.updateProfile({
+        ...needForm,
+        organization: derivedOrg,
+        age: Number(needForm.age),
+        budgetMin: Number(needForm.budgetMin),
+        budgetMax: Number(needForm.budgetMax),
+        onboardingCompleted: true,
+      });
+      setUser(data.user);
+      await refreshMe();
+      setPostNeedOpen(false);
+      toast.success('Your roommate need is now live in your society!');
+      fetchFlatmates(filters, coords);
+      societyApi
+        .list(directoryCity === 'All' ? {} : { city: directoryCity })
+        .then((res) => setDirectorySocieties(res.data.societies || []))
+        .catch(() => {});
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to publish roommate need.');
+    } finally {
+      setPostingNeed(false);
+    }
+  };
+
+  const handleHideMyPost = async () => {
+    try {
+      const { data } = await userApi.updateProfile({ onboardingCompleted: false });
+      setUser(data.user);
+      await refreshMe();
+      toast.success('Your roommate post is hidden. You can still browse & chat anytime.');
+      fetchFlatmates(filters, coords);
+      societyApi
+        .list(directoryCity === 'All' ? {} : { city: directoryCity })
+        .then((res) => setDirectorySocieties(res.data.societies || []))
+        .catch(() => {});
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not hide post.');
+    }
   };
 
   const handleExploreAllSocieties = () => {
@@ -302,6 +444,26 @@ export function FindFlatmatesPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={openPostNeedModal}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-brand-700"
+          >
+            <PlusCircle className="h-4 w-4" />
+            {user?.onboardingCompleted ? 'Update My Roommate Post' : 'Post Roommate Need (Free)'}
+          </button>
+
+          {user?.onboardingCompleted && (
+            <button
+              type="button"
+              onClick={handleHideMyPost}
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 hover:border-rose-300 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+              title="Pause/hide your public roommate post"
+            >
+              <EyeOff className="h-3.5 w-3.5" /> Hide Post
+            </button>
+          )}
+
           <button
             type="button"
             onClick={handleUseGps}
@@ -929,6 +1091,205 @@ export function FindFlatmatesPage() {
           </div>
         )}
       </div>
+
+      {/* Explicit Post Roommate Need Modal */}
+      <Modal
+        open={postNeedOpen}
+        onClose={() => setPostNeedOpen(false)}
+        title="Post Your Roommate Need (100% Free)"
+        subtitle="Sirf tab post karein jab aapko roommate ya room chahiye. Baki log direct browse karke chat me apni details share kar sakte hain."
+        maxWidth="max-w-3xl"
+      >
+        <form onSubmit={handlePublishRoommateNeed} className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-xs font-bold uppercase text-slate-500">
+                Your Need
+              </label>
+              <select
+                value={needForm.userIntent}
+                onChange={(e) => setNeedForm((p) => ({ ...p, userIntent: e.target.value }))}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              >
+                <option value="need_roommate">I need a Roommate</option>
+                <option value="need_room">I need a Room / Flat</option>
+                <option value="leaving_room">Leaving Room / Transfer</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold uppercase text-slate-500">
+                Profession
+              </label>
+              <select
+                value={needForm.professionStatus}
+                onChange={(e) => setNeedForm((p) => ({ ...p, professionStatus: e.target.value }))}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              >
+                <option value="Student">Student</option>
+                <option value="Working Professional">Working Professional</option>
+                <option value="Freelancer">Freelancer</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold uppercase text-slate-500">
+                {needForm.professionStatus === 'Student'
+                  ? 'College / University'
+                  : needForm.professionStatus === 'Working Professional'
+                  ? 'Company Name'
+                  : 'Work / Field'}
+              </label>
+              {needForm.professionStatus === 'Student' ? (
+                <input
+                  required
+                  value={needForm.college}
+                  onChange={(e) => setNeedForm((p) => ({ ...p, college: e.target.value }))}
+                  placeholder="e.g. DU North Campus, IIT Delhi"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+                />
+              ) : needForm.professionStatus === 'Working Professional' ? (
+                <input
+                  required
+                  value={needForm.company}
+                  onChange={(e) => setNeedForm((p) => ({ ...p, company: e.target.value }))}
+                  placeholder="e.g. Accenture, Zomato, TCS"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+                />
+              ) : (
+                <input
+                  value={needForm.freelanceField}
+                  onChange={(e) => setNeedForm((p) => ({ ...p, freelanceField: e.target.value }))}
+                  placeholder="e.g. Designer / Consultant"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+                />
+              )}
+            </div>
+          </div>
+
+          <LocationSelector
+            requireSocietyAndBlock={false}
+            showFloor
+            value={{
+              country: needForm.country,
+              state: needForm.state,
+              city: needForm.city,
+              sector: needForm.sector,
+              locality: needForm.locality,
+              societyName: needForm.societyName,
+              block: needForm.block,
+              floor: needForm.floor,
+              coordinates: needForm.coordinates,
+            }}
+            onChange={(loc) =>
+              setNeedForm((p) => ({
+                ...p,
+                country: loc.country,
+                state: loc.state,
+                city: loc.city,
+                sector: loc.sector,
+                locality: loc.locality,
+                societyName: loc.societyName,
+                block: loc.block,
+                floor: loc.floor,
+                coordinates: loc.coordinates,
+              }))
+            }
+          />
+
+          <div className="grid gap-3 sm:grid-cols-4">
+            <div>
+              <label className="mb-1 block text-xs font-bold uppercase text-slate-500">
+                Min Budget (₹)
+              </label>
+              <input
+                type="number"
+                min={1000}
+                required
+                value={needForm.budgetMin}
+                onChange={(e) => setNeedForm((p) => ({ ...p, budgetMin: e.target.value }))}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold uppercase text-slate-500">
+                Max Budget (₹)
+              </label>
+              <input
+                type="number"
+                min={1000}
+                required
+                value={needForm.budgetMax}
+                onChange={(e) => setNeedForm((p) => ({ ...p, budgetMax: e.target.value }))}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold uppercase text-slate-500">
+                Sharing Pref
+              </label>
+              <select
+                value={needForm.roomSharingPreference}
+                onChange={(e) =>
+                  setNeedForm((p) => ({ ...p, roomSharingPreference: e.target.value }))
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              >
+                <option value="Single Room">Single Room</option>
+                <option value="Double Sharing">Double Sharing</option>
+                <option value="Triple Sharing">Triple Sharing</option>
+                <option value="Any">Any</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold uppercase text-slate-500">
+                Food &amp; Move-in
+              </label>
+              <select
+                value={needForm.foodPreference}
+                onChange={(e) => setNeedForm((p) => ({ ...p, foodPreference: e.target.value }))}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              >
+                <option value="Vegetarian">Vegetarian</option>
+                <option value="Non-Vegetarian">Non-Vegetarian</option>
+                <option value="Eggetarian">Eggetarian</option>
+                <option value="Vegan">Vegan</option>
+                <option value="Jain">Jain</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold uppercase text-slate-500">
+              Roommate Requirement Details
+            </label>
+            <textarea
+              rows={3}
+              value={needForm.bio}
+              onChange={(e) => setNeedForm((p) => ({ ...p, bio: e.target.value }))}
+              placeholder="e.g. 1 room vacant in 2BHK at U Block / Saket, looking for a chill clean roommate..."
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() => setPostNeedOpen(false)}
+              className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={postingNeed}
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-2 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-60"
+            >
+              {postingNeed && <Loader2 className="h-4 w-4 animate-spin" />}
+              Publish Need Live
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

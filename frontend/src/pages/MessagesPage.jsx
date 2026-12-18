@@ -8,6 +8,7 @@ import {
   MessageSquare,
   MapPin,
   Paperclip,
+  UserCheck,
 } from 'lucide-react';
 import { messageApi, propertyApi, userApi, resolveMediaUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -29,6 +30,22 @@ export function MessagesPage() {
   const [text, setText] = useState('');
   const [typingUser, setTypingUser] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [shareDetailsOpen, setShareDetailsOpen] = useState(false);
+  const [detailsForm, setDetailsForm] = useState({
+    fullName: user?.fullName || '',
+    age: user?.age || 22,
+    gender: user?.gender && user.gender !== 'Prefer not to say' ? user.gender : 'Male',
+    professionStatus: user?.professionStatus || 'Student',
+    organization: user?.college || user?.company || user?.organization || '',
+    city: user?.city || 'Delhi NCR',
+    societyName: user?.societyName || '',
+    budgetMax: user?.budgetMax || 15000,
+    moveInTimeline: user?.moveInTimeline || 'Immediately',
+    foodPreference: user?.foodPreference || 'Vegetarian',
+    sleepSchedule: user?.sleepSchedule || 'Flexible',
+    note: '',
+  });
+  const [sendingDetails, setSendingDetails] = useState(false);
   const [shareableFlats, setShareableFlats] = useState([]);
   const [reportOpen, setReportOpen] = useState(false);
   const bottomRef = useRef(null);
@@ -165,6 +182,56 @@ export function MessagesPage() {
       setShareableFlats(unique);
     } catch {
       setShareableFlats([]);
+    }
+  };
+
+  const openShareDetailsModal = () => {
+    setDetailsForm({
+      fullName: user?.fullName || '',
+      age: user?.age || 22,
+      gender: user?.gender && user.gender !== 'Prefer not to say' ? user.gender : 'Male',
+      professionStatus: user?.professionStatus || 'Student',
+      organization: user?.college || user?.company || user?.organization || '',
+      city: user?.city || activeConv?.otherUser?.city || 'Delhi NCR',
+      societyName: user?.societyName || activeConv?.otherUser?.societyName || '',
+      budgetMax: user?.budgetMax || 15000,
+      moveInTimeline: user?.moveInTimeline || 'Immediately',
+      foodPreference: user?.foodPreference || 'Vegetarian',
+      sleepSchedule: user?.sleepSchedule || 'Flexible',
+      note: '',
+    });
+    setShareDetailsOpen(true);
+  };
+
+  const handleSendDetailsCard = async (e) => {
+    e.preventDefault();
+    if (!activeConv) return;
+    setSendingDetails(true);
+    try {
+      const summaryLines = [
+        `📋 My Roommate Details`,
+        `• Name: ${detailsForm.fullName}${detailsForm.age ? `, ${detailsForm.age} yrs` : ''} (${detailsForm.gender})`,
+        `• Role: ${detailsForm.professionStatus}${detailsForm.organization ? ` at ${detailsForm.organization}` : ''}`,
+        `• Target Area: ${[detailsForm.societyName, detailsForm.city].filter(Boolean).join(', ')}`,
+        `• Max Budget: ₹${Number(detailsForm.budgetMax || 0).toLocaleString('en-IN')}/mo • Move-in: ${detailsForm.moveInTimeline}`,
+        `• Habits: ${detailsForm.foodPreference} • ${detailsForm.sleepSchedule}`,
+        detailsForm.note?.trim() ? `• Note: ${detailsForm.note.trim()}` : '',
+      ].filter(Boolean);
+
+      const { data } = await messageApi.sendMessage(activeConv._id, {
+        type: 'text',
+        text: summaryLines.join('\n'),
+      });
+      setMessages((prev) => {
+        if (prev.some((m) => m._id === data.message._id)) return prev;
+        return [...prev, data.message];
+      });
+      setShareDetailsOpen(false);
+      toast.success('Your roommate details were shared in chat!');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not share details in chat.');
+    } finally {
+      setSendingDetails(false);
     }
   };
 
@@ -354,7 +421,7 @@ export function MessagesPage() {
                         </Link>
                       ) : (
                         <div
-                          className={`max-w-md rounded-2xl px-4 py-2.5 text-sm ${
+                          className={`max-w-md whitespace-pre-line rounded-2xl px-4 py-2.5 text-sm ${
                             isMine
                               ? 'rounded-br-sm bg-brand-600 text-white'
                               : 'rounded-bl-sm border border-slate-200 bg-white text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100'
@@ -380,6 +447,20 @@ export function MessagesPage() {
                 <div ref={bottomRef} />
               </div>
 
+              {/* Quick Share Details Banner */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-brand-100 bg-brand-50/70 px-4 py-2 text-xs dark:border-brand-900/40 dark:bg-brand-950/30">
+                <span className="font-medium text-brand-800 dark:text-brand-200">
+                  Roommate banna chahte hain? 1 click me apni details (budget, college/company, habits) share karein:
+                </span>
+                <button
+                  type="button"
+                  onClick={openShareDetailsModal}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-3 py-1 font-bold text-white shadow-sm hover:bg-brand-700"
+                >
+                  <UserCheck className="h-3.5 w-3.5" /> Share My Details
+                </button>
+              </div>
+
               {/* Composer */}
               <form
                 onSubmit={handleSend}
@@ -392,6 +473,14 @@ export function MessagesPage() {
                   title="Share property listing"
                 >
                   <Paperclip className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={openShareDetailsModal}
+                  className="rounded-xl border border-brand-200 bg-brand-50 p-2.5 text-brand-700 hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-950/50 dark:text-brand-300"
+                  title="Share my roommate details card"
+                >
+                  <UserCheck className="h-4 w-4" />
                 </button>
                 <input
                   value={text}
@@ -418,6 +507,144 @@ export function MessagesPage() {
           )}
         </section>
       </div>
+
+      {/* Share My Roommate Details Modal */}
+      <Modal
+        open={shareDetailsOpen}
+        onClose={() => setShareDetailsOpen(false)}
+        title="Share Your Roommate Details in Chat"
+        subtitle="Ye details sirf is chat me send hongi — aapki public profile live nahi hogi."
+      >
+        <form onSubmit={handleSendDetailsCard} className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <input
+              required
+              value={detailsForm.fullName}
+              onChange={(e) => setDetailsForm((p) => ({ ...p, fullName: e.target.value }))}
+              placeholder="Your Name"
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            />
+            <input
+              type="number"
+              min={18}
+              max={75}
+              value={detailsForm.age}
+              onChange={(e) => setDetailsForm((p) => ({ ...p, age: e.target.value }))}
+              placeholder="Age"
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            />
+            <select
+              value={detailsForm.gender}
+              onChange={(e) => setDetailsForm((p) => ({ ...p, gender: e.target.value }))}
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            >
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Non-Binary">Non-Binary</option>
+            </select>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <select
+              value={detailsForm.professionStatus}
+              onChange={(e) => setDetailsForm((p) => ({ ...p, professionStatus: e.target.value }))}
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            >
+              <option value="Student">Student</option>
+              <option value="Working Professional">Working Professional</option>
+              <option value="Freelancer">Freelancer</option>
+            </select>
+            <input
+              value={detailsForm.organization}
+              onChange={(e) => setDetailsForm((p) => ({ ...p, organization: e.target.value }))}
+              placeholder="College / Company Name"
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <input
+              value={detailsForm.city}
+              onChange={(e) => setDetailsForm((p) => ({ ...p, city: e.target.value }))}
+              placeholder="City"
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            />
+            <input
+              value={detailsForm.societyName}
+              onChange={(e) => setDetailsForm((p) => ({ ...p, societyName: e.target.value }))}
+              placeholder="Society / Area"
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            />
+            <input
+              type="number"
+              min={1000}
+              value={detailsForm.budgetMax}
+              onChange={(e) => setDetailsForm((p) => ({ ...p, budgetMax: e.target.value }))}
+              placeholder="Max Budget ₹"
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <select
+              value={detailsForm.moveInTimeline}
+              onChange={(e) => setDetailsForm((p) => ({ ...p, moveInTimeline: e.target.value }))}
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            >
+              <option value="Immediately">Immediately</option>
+              <option value="Within 2 weeks">Within 2 weeks</option>
+              <option value="Next month">Next month</option>
+              <option value="Flexible">Flexible</option>
+            </select>
+            <select
+              value={detailsForm.foodPreference}
+              onChange={(e) => setDetailsForm((p) => ({ ...p, foodPreference: e.target.value }))}
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            >
+              <option value="Vegetarian">Vegetarian</option>
+              <option value="Non-Vegetarian">Non-Vegetarian</option>
+              <option value="Eggetarian">Eggetarian</option>
+              <option value="Vegan">Vegan</option>
+              <option value="Jain">Jain</option>
+            </select>
+            <select
+              value={detailsForm.sleepSchedule}
+              onChange={(e) => setDetailsForm((p) => ({ ...p, sleepSchedule: e.target.value }))}
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            >
+              <option value="Early Bird">Early Bird</option>
+              <option value="Night Owl">Night Owl</option>
+              <option value="Flexible">Flexible</option>
+            </select>
+          </div>
+
+          <textarea
+            rows={2}
+            value={detailsForm.note}
+            onChange={(e) => setDetailsForm((p) => ({ ...p, note: e.target.value }))}
+            placeholder="Intro message (e.g. Looking to shift this weekend, tidy & non-smoker)"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+          />
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setShareDetailsOpen(false)}
+              className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={sendingDetails}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-60"
+            >
+              <Send className="h-4 w-4" />
+              {sendingDetails ? 'Sending...' : 'Send Details in Chat'}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Share Property Modal */}
       <Modal

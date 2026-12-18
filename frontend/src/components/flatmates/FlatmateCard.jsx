@@ -64,16 +64,12 @@ export function FlatmateCard({
       navigate('/login');
       return;
     }
-    if (connStatus === 'accepted') {
-      try {
-        const res = await messageApi.startConversation(profile._id);
-        navigate(`/messages?c=${res.data.conversation._id}`);
-      } catch {
-        navigate('/messages');
-      }
-      return;
+    try {
+      const res = await messageApi.startConversation(profile._id);
+      navigate(`/messages?c=${res.data.conversation._id}&share=1`);
+    } catch {
+      setConnectModalOpen(true);
     }
-    setConnectModalOpen(true);
   };
 
   const submitConnection = async (e) => {

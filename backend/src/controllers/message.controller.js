@@ -76,9 +76,11 @@ export const startOrGetConversation = asyncHandler(async (req, res) => {
     });
   }
 
-  if (!connection && !relatedProperty) {
+  const canChatForPublicNeed = Boolean(otherUser.onboardingCompleted);
+
+  if (!connection && !relatedProperty && !canChatForPublicNeed) {
     throw new AppError(
-      'You can message connected flatmates or inquire directly with a property owner.',
+      'You can message connected flatmates, active roommate posts, or inquire directly with a property owner.',
       403
     );
   }

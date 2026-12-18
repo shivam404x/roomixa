@@ -91,9 +91,10 @@ export function FlatmateProfilePage() {
   };
 
   const handleStartChat = async () => {
+    if (!user) return navigate('/login');
     try {
       const res = await messageApi.startConversation(profile._id);
-      navigate(`/messages?c=${res.data.conversation._id}`);
+      navigate(`/messages?c=${res.data.conversation._id}&share=1`);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Unable to start chat.');
     }
@@ -237,13 +238,16 @@ export function FlatmateProfilePage() {
 
             {!isSelf ? (
               <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={handleStartChat}
+                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+                >
+                  <MessageSquare className="h-4 w-4" /> Chat &amp; Share Details
+                </button>
                 {connectionStatus === 'accepted' ? (
-                  <button
-                    onClick={handleStartChat}
-                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
-                  >
-                    <MessageSquare className="h-4 w-4" /> Open Chat
-                  </button>
+                  <span className="inline-flex items-center rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                    Connected
+                  </span>
                 ) : connectionStatus === 'pending_sent' ? (
                   <button
                     disabled
