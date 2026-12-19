@@ -9,6 +9,11 @@ import {
   MapPin,
   Paperclip,
   UserCheck,
+  ArrowLeft,
+  Plus,
+  MoreVertical,
+  Search,
+  X,
 } from 'lucide-react';
 import { messageApi, propertyApi, userApi, resolveMediaUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -17,15 +22,20 @@ import { useToast } from '../context/ToastContext';
 import { formatINR } from '../data/indianCities';
 import { Modal } from '../components/common/Modal';
 import { ReportModal } from '../components/common/ReportModal';
+import { useAppMode } from '../utils/appMode';
 
 export function MessagesPage() {
   const { user, refreshMe } = useAuth();
   const { socket, onlineUsers } = useSocket();
   const toast = useToast();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isApp = useAppMode();
 
   const [conversations, setConversations] = useState([]);
   const [activeConv, setActiveConv] = useState(null);
+  const [chatSearch, setChatSearch] = useState('');
+  const [appActionsOpen, setAppActionsOpen] = useState(false);
+  const [appMenuOpen, setAppMenuOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState('');
   const [typingUser, setTypingUser] = useState(false);
@@ -61,7 +71,7 @@ export function MessagesPage() {
       if (paramConvId) {
         const match = list.find((c) => c._id === paramConvId);
         if (match) setActiveConv(match);
-      } else if (!activeConv && list.length > 0) {
+      } else if (!isApp && !activeConv && list.length > 0) {
         setActiveConv(list[0]);
       }
     } catch {
@@ -265,6 +275,396 @@ export function MessagesPage() {
       toast.error(err.response?.data?.message || 'Failed to block user.');
     }
   };
+
+  const filteredConversations = chatSearch.trim()
+    ? conversations.filter((c) =>
+        (c.otherUser?.fullName || '').toLowerCase().includes(chatSearch.trim().toLowerCase())
+      )
+    : conversations;
+
+  const closeAppThread = () => {
+    setActiveConv(null);
+    setAppActionsOpen(false);
+    setAppMenuOpen(false);
+    if (searchParams.get('c')) setSearchParams({});
+  };
+
+  if (isApp) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        {/* Simple App Chat List Screen */}
+        {!activeConv ? (
+          <div className="px-4 pt-3">
+            <div className="relative mb-3">
+              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                value={chatSearch}
+                onChange={(e) => setChatSearch(e.target.value)}
+                placeholder="Search chats..."
+                className="w-full rounded-2xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm focus:border-brand-600 focus:outline-none dark:border-slate-800 dark:bg-slate-900"
+              />
+            </div>
+
+            {filteredConversations.length === 0 ? (
+              <div className="mt-10 flex flex-col items-center justify-center rounded-3xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
+                <MessageSquare className="h-10 w-10 text-slate-300" />
+                <p className="mt-3 text-sm font-extrabold text-slate-800 dark:text-white">
+                  No chats yet
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Open any roommate or room transfer and tap Chat.
+                </p>
+                <Link
+                  to="/roommates"
+                  className="mt-4 rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white"
+                >
+                  Browse Roommates
+                </Link>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:divide-slate-800/80 dark:border-slate-800 dark:bg-slate-900">
+                {filteredConversations.map((conv) => {
+                  const isOnline = onlineUsers.includes(conv.otherUser?._id);
+                  return (
+                    <button
+                      key={conv._id}
+                      type="button"
+                      onClick={() => setActiveConv(conv)}
+                      className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-slate-50 dark:active:bg-slate-800/60"
+                    >
+                      <div className="relative shrink-0">
+                        <img
+                          src={
+                            resolveMediaUrl(conv.otherUser?.avatar) ||
+                            `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                              conv.otherUser?.fullName || 'U'
+                            )}&background=059669&color=fff`
+                          }
+                          alt={conv.otherUser?.fullName}
+                          className="h-12 w-12 rounded-full object-cover"
+                        />
+                        {isOnline && (
+                          <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500 dark:border-slate-900" />
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
+                            {conv.otherUser?.fullName}
+                          </p>
+                          {conv.unreadCount > 0 && (
+                            <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-brand-600 px-1.5 text-[10px] font-bold text-white">
+                              {conv.unreadCount}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                          {conv.lastMessage?.text || 'Tap to start chatting'}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        ) : (
+          /* Simple Full-Screen Mobile Chat Thread */
+          <div className="fixed inset-0 z-50 flex flex-col bg-slate-50 pt-[env(safe-area-inset-top)] dark:bg-slate-950">
+            {/* Chat Thread Header */}
+            <div className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-2 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={closeAppThread}
+                  className="rounded-xl p-2 text-slate-700 active:bg-slate-100 dark:text-slate-200"
+                  aria-label="Back to chats"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </button>
+                <Link
+                  to={`/roommates/${activeConv.otherUser?._id}`}
+                  className="flex min-w-0 items-center gap-2.5"
+                >
+                  <img
+                    src={
+                      resolveMediaUrl(activeConv.otherUser?.avatar) ||
+                      `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                        activeConv.otherUser?.fullName || 'U'
+                      )}&background=059669&color=fff`
+                    }
+                    alt={activeConv.otherUser?.fullName}
+                    className="h-9 w-9 shrink-0 rounded-full object-cover"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
+                      {activeConv.otherUser?.fullName}
+                    </p>
+                    <p className="truncate text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                      {typingUser
+                        ? 'typing...'
+                        : onlineUsers.includes(activeConv.otherUser?._id)
+                        ? 'Online'
+                        : activeConv.otherUser?.city || 'ROOMIXA'}
+                    </p>
+                  </div>
+                </Link>
+              </div>
+
+              <div className="relative flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={openShareDetailsModal}
+                  className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1.5 text-[11px] font-bold text-brand-700 dark:bg-brand-950/60 dark:text-brand-300"
+                >
+                  <UserCheck className="h-3.5 w-3.5" /> Details
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAppMenuOpen((v) => !v)}
+                  className="rounded-xl p-2 text-slate-600 dark:text-slate-300"
+                  aria-label="Chat options"
+                >
+                  <MoreVertical className="h-4.5 w-4.5" />
+                </button>
+
+                {appMenuOpen && (
+                  <div className="animate-fade-up absolute right-2 top-11 z-10 w-44 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAppMenuOpen(false);
+                        setReportOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      <ShieldAlert className="h-3.5 w-3.5 text-amber-500" /> Report User
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAppMenuOpen(false);
+                        handleBlock();
+                      }}
+                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                    >
+                      <Ban className="h-3.5 w-3.5" /> Block User
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Messages Feed */}
+            <div className="flex-1 space-y-2.5 overflow-y-auto px-3 py-3">
+              {messages.length === 0 && (
+                <div className="mt-10 text-center text-xs text-slate-400">
+                  Say hello to {activeConv.otherUser?.fullName?.split(' ')[0] || 'start'}!
+                </div>
+              )}
+              {messages.map((m) => {
+                const isMine = m.sender === user?._id || m.sender?._id === user?._id;
+                return (
+                  <div
+                    key={m._id}
+                    className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
+                  >
+                    {m.type === 'property_share' && m.sharedProperty ? (
+                      <Link
+                        to={`/flats/${m.sharedProperty._id}`}
+                        className="max-w-[78%] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                      >
+                        <img
+                          src={
+                            resolveMediaUrl(m.sharedProperty.images?.[0]?.url) ||
+                            'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=500&q=80'
+                          }
+                          alt={m.sharedProperty.title}
+                          className="h-28 w-full object-cover"
+                        />
+                        <div className="p-2.5">
+                          <p className="text-[11px] font-bold text-brand-600">
+                            {formatINR(m.sharedProperty.monthlyRent)}/mo
+                          </p>
+                          <p className="line-clamp-1 text-xs font-bold text-slate-900 dark:text-white">
+                            {m.sharedProperty.title}
+                          </p>
+                        </div>
+                      </Link>
+                    ) : (
+                      <div
+                        className={`max-w-[80%] whitespace-pre-line rounded-2xl px-3.5 py-2 text-sm leading-snug ${
+                          isMine
+                            ? 'rounded-br-sm bg-brand-600 text-white'
+                            : 'rounded-bl-sm border border-slate-200/80 bg-white text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100'
+                        }`}
+                      >
+                        {m.text}
+                      </div>
+                    )}
+                    <span className="mt-0.5 px-1 text-[10px] text-slate-400">
+                      {new Date(m.createdAt).toLocaleTimeString('en-IN', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </div>
+                );
+              })}
+              <div ref={bottomRef} />
+            </div>
+
+            {/* Optional Quick Share Strip */}
+            {appActionsOpen && (
+              <div className="flex items-center gap-2 border-t border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAppActionsOpen(false);
+                    openShareDetailsModal();
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-50 px-3 py-2 text-xs font-bold text-brand-700 dark:bg-brand-950/60 dark:text-brand-300"
+                >
+                  <UserCheck className="h-3.5 w-3.5" /> Share My Details
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAppActionsOpen(false);
+                    openShareModal();
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  <Building2 className="h-3.5 w-3.5" /> Share Room
+                </button>
+              </div>
+            )}
+
+            {/* Simple WhatsApp-Style Composer */}
+            <form
+              onSubmit={handleSend}
+              className="flex items-center gap-2 border-t border-slate-200 bg-white px-3 py-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] dark:border-slate-800 dark:bg-slate-900"
+            >
+              <button
+                type="button"
+                onClick={() => setAppActionsOpen((v) => !v)}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                aria-label="Share options"
+              >
+                {appActionsOpen ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+              </button>
+              <input
+                value={text}
+                onChange={(e) => handleTyping(e.target.value)}
+                placeholder="Message..."
+                className="flex-1 rounded-full border border-slate-200 bg-slate-100 px-4 py-2.5 text-sm focus:border-brand-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+              />
+              <button
+                type="submit"
+                disabled={!text.trim()}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white shadow-sm disabled:opacity-50"
+                aria-label="Send message"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* Reuse existing Share Details / Property / Report modals */}
+        <Modal
+          open={shareDetailsOpen}
+          onClose={() => setShareDetailsOpen(false)}
+          title="Share Your Details"
+          subtitle="Sent only in this chat"
+        >
+          <form onSubmit={handleSendDetailsCard} className="space-y-3">
+            <div className="grid grid-cols-2 gap-2.5">
+              <input
+                required
+                value={detailsForm.fullName}
+                onChange={(e) => setDetailsForm((p) => ({ ...p, fullName: e.target.value }))}
+                placeholder="Your Name"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              />
+              <input
+                type="number"
+                min={1000}
+                value={detailsForm.budgetMax}
+                onChange={(e) => setDetailsForm((p) => ({ ...p, budgetMax: e.target.value }))}
+                placeholder="Budget ₹"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <input
+                value={detailsForm.societyName}
+                onChange={(e) => setDetailsForm((p) => ({ ...p, societyName: e.target.value }))}
+                placeholder="Society / Area"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              />
+              <input
+                value={detailsForm.organization}
+                onChange={(e) => setDetailsForm((p) => ({ ...p, organization: e.target.value }))}
+                placeholder="College / Company"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              />
+            </div>
+            <textarea
+              rows={2}
+              value={detailsForm.note}
+              onChange={(e) => setDetailsForm((p) => ({ ...p, note: e.target.value }))}
+              placeholder="Short note..."
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            />
+            <button
+              type="submit"
+              disabled={sendingDetails}
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand-600 py-2.5 text-sm font-bold text-white"
+            >
+              <Send className="h-4 w-4" />
+              {sendingDetails ? 'Sending...' : 'Send in Chat'}
+            </button>
+          </form>
+        </Modal>
+
+        <Modal
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          title="Share a Room"
+        >
+          <div className="max-h-72 space-y-2 overflow-y-auto">
+            {shareableFlats.map((p) => (
+              <button
+                key={p._id}
+                onClick={() => sharePropertyInChat(p._id)}
+                className="flex w-full items-center gap-3 rounded-xl border border-slate-200 p-2.5 text-left dark:border-slate-700"
+              >
+                <Building2 className="h-5 w-5 shrink-0 text-brand-500" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold">{p.title}</p>
+                  <p className="text-xs text-slate-500">
+                    {p.locality}, {p.city} • {formatINR(p.monthlyRent)}/mo
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </Modal>
+
+        {activeConv?.otherUser && (
+          <ReportModal
+            open={reportOpen}
+            onClose={() => setReportOpen(false)}
+            targetType="user"
+            targetId={activeConv.otherUser._id}
+            targetLabel={activeConv.otherUser.fullName}
+          />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
