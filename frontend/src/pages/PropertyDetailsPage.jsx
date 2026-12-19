@@ -12,7 +12,7 @@ import {
   CheckCircle2,
   Building2,
 } from 'lucide-react';
-import { propertyApi, messageApi, resolveMediaUrl } from '../services/api';
+import { propertyApi, messageApi, userApi, resolveMediaUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { formatINR } from '../data/indianCities';
@@ -25,13 +25,27 @@ import {
 } from '../components/common/Badge';
 import { CompatibilityRing } from '../components/common/CompatibilityRing';
 import { ReportModal } from '../components/common/ReportModal';
-import { PhoneCall, GraduationCap, Building, Layers, Bookmark } from 'lucide-react';
+import {
+  PhoneCall,
+  GraduationCap,
+  Building,
+  Layers,
+  Bookmark,
+  Heart,
+  Wifi,
+  Wind,
+  Car,
+  BadgeCheck,
+} from 'lucide-react';
+import { useAppMode } from '../utils/appMode';
 
 export function PropertyDetailsPage() {
   const { id } = useParams();
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
+  const isApp = useAppMode();
+  const [savedFlag, setSavedFlag] = useState(false);
 
   const [data, setData] = useState(null);
   const [activePhoto, setActivePhoto] = useState(0);
@@ -69,6 +83,24 @@ export function PropertyDetailsPage() {
         ];
 
   const isOwner = user?._id === property.owner?._id;
+  const isSaved = savedFlag || Boolean(user?.savedProperties?.includes(property._id));
+
+  const handleToggleSave = async () => {
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    try {
+      const { data: res } = await userApi.toggleSaveProperty(property._id);
+      setSavedFlag(res.isSaved);
+      setUser?.((prev) =>
+        prev ? { ...prev, savedProperties: res.savedProperties } : prev
+      );
+      toast.success(res.isSaved ? 'Saved' : 'Removed from saved');
+    } catch {
+      toast.error('Could not update saved list.');
+    }
+  };
 
   const handleContactOwner = async () => {
     if (!user) {
@@ -130,6 +162,205 @@ export function PropertyDetailsPage() {
     );
     window.open(`https://wa.me/${phone}?text=${msg}`, '_blank', 'noopener,noreferrer');
   };
+
+  if (isApp) {
+    const formattedType = String(property.propertyType || 'Room').replace(/(\d)(BHK|RK)/i, '$1 $2');
+    const subTag = property.furnishing || property.sharingType || 'Transfer';
+    const amenityList = property.amenities || [];
+    const ownerName = property.studentName || property.owner?.fullName || 'Verified Member';
+
+    return (
+      <div className="mx-auto max-w-2xl px-4 pb-6 pt-2">
+        <div className="relative overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800">
+          <img
+            src={
+              resolveMediaUrl(photos[activePhoto]?.url) ||
+              'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=900&q=80'
+            }
+            alt={property.title}
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src =
+                'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=900&q=80';
+            }}
+            className="h-52 w-full object-cover"
+          />
+          <button
+            type="button"
+            onClick={handleToggleSave}
+            aria-label="Save room"
+            className={`absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full shadow-sm ${
+              isSaved ? 'bg-[#0D9458] text-white' : 'bg-white/95 text-slate-700'
+            }`}
+          >
+            <Heart className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />
+          </button>
+          {photos.length > 1 && (
+            <div className="absolute bottom-2.5 left-1/2 flex -translate-x-1/2 gap-1.5">
+              {photos.slice(0, 5).map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setActivePhoto(idx)}
+                  aria-label={`Photo ${idx + 1}`}
+                  className={`h-1.5 rounded-full transition ${
+                    activePhoto === idx ? 'w-4 bg-white' : 'w-1.5 bg-white/60'
+                  }`}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="mt-4">
+          <p className="text-2xl font-extrabold text-slate-900 dark:text-white">
+            {formatINR(property.monthlyRent)}{' '}
+            <span className="text-sm font-semibold text-slate-500">/mo</span>
+          </p>
+          <p className="mt-1 text-base font-bold text-slate-800 dark:text-slate-100">
+            {formattedType} | {subTag}
+          </p>
+          <p className="mt-1 flex items-center gap-1 text-xs font-medium text-slate-500">
+            <MapPin className="h-3.5 w-3.5 text-[#0D9458]" />
+            {[property.societyName, property.locality, property.city].filter(Boolean).join(' • ')}
+          </p>
+        </div>
+
+        <div className="mt-4 grid grid-cols-4 gap-2.5">
+          {[
+            { label: 'WiFi', icon: Wifi },
+            { label: 'AC', icon: Wind },
+            { label: 'Parking', icon: Car },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.label}
+                className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-slate-100 bg-white py-3 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+              >
+                <Icon className="h-4.5 w-4.5 text-[#0D9458]" />
+                <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                  {item.label}
+                </span>
+              </div>
+            );
+          })}
+          <div className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-slate-100 bg-white py-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <span className="text-sm font-extrabold text-[#0D9458]">
+              +{Math.max(1, amenityList.length - 3)}
+            </span>
+            <span className="text-[11px] font-bold text-slate-500">More</span>
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-2xl border border-slate-100 bg-white p-3.5 text-xs shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div>
+            <span className="text-slate-400">Deposit</span>
+            <p className="font-extrabold text-slate-900 dark:text-white">
+              {formatINR(property.securityDeposit)}
+            </p>
+          </div>
+          <div>
+            <span className="text-slate-400">Commission (Max ₹1,500)</span>
+            <p className="font-extrabold text-[#0D9458]">
+              {Number(property.transferCommission) > 0
+                ? formatINR(property.transferCommission)
+                : '₹0 Free'}
+            </p>
+          </div>
+        </div>
+
+        {property.owner && (
+          <div className="mt-4 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <p className="text-xs font-extrabold text-slate-900 dark:text-white">Owner Details</p>
+            <Link
+              to={`/roommates/${property.owner._id}`}
+              className="mt-3 flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3">
+                <img
+                  src={
+                    resolveMediaUrl(property.owner.avatar) ||
+                    `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                      ownerName
+                    )}&background=0D9458&color=fff`
+                  }
+                  alt={ownerName}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                      ownerName
+                    )}&background=0D9458&color=fff`;
+                  }}
+                  className="h-11 w-11 rounded-full object-cover"
+                />
+                <div>
+                  <div className="flex items-center gap-1">
+                    <p className="text-sm font-extrabold text-slate-900 dark:text-white">
+                      {ownerName}
+                    </p>
+                    <BadgeCheck className="h-4 w-4 text-[#0D9458]" />
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    {property.owner.professionStatus || 'Verified Member'}
+                  </p>
+                </div>
+              </div>
+            </Link>
+          </div>
+        )}
+
+        <div className="mt-5 space-y-2.5">
+          {isOwner ? (
+            <Link
+              to="/my-transfers"
+              className="flex w-full items-center justify-center rounded-2xl bg-[#0D9458] py-3.5 text-sm font-bold text-white"
+            >
+              Manage My Listing
+            </Link>
+          ) : (
+            <div className="flex gap-2.5">
+              <button
+                type="button"
+                onClick={handleContactOwner}
+                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#0D9458] py-3.5 text-sm font-bold text-white shadow-sm"
+              >
+                <MessageSquare className="h-4 w-4" /> Contact Owner
+              </button>
+              {property.allowWhatsapp && (
+                <button
+                  type="button"
+                  onClick={handleWhatsapp}
+                  aria-label="WhatsApp"
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#0D9458] bg-[#E8F7EF] text-[#0D9458]"
+                >
+                  <PhoneCall className="h-5 w-5" />
+                </button>
+              )}
+            </div>
+          )}
+
+          {user && !isOwner && (
+            <button
+              type="button"
+              onClick={() => setReportOpen(true)}
+              className="flex w-full items-center justify-center gap-1.5 py-2 text-xs font-semibold text-slate-500"
+            >
+              <Flag className="h-3.5 w-3.5" /> Report Listing
+            </button>
+          )}
+        </div>
+
+        <ReportModal
+          open={reportOpen}
+          onClose={() => setReportOpen(false)}
+          targetType="property"
+          targetId={property._id}
+          targetLabel={property.title}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">

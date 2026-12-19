@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Check, X, MessageSquare, UserMinus, Users, Clock } from 'lucide-react';
+import { Check, X, MessageSquare, UserMinus, Users, Clock, BadgeCheck } from 'lucide-react';
+import { useAppMode } from '../utils/appMode';
 import { connectionApi, messageApi, resolveMediaUrl } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
@@ -14,6 +15,7 @@ export function ConnectionsPage() {
   const { socket } = useSocket();
   const toast = useToast();
   const navigate = useNavigate();
+  const isApp = useAppMode();
 
   const [tab, setTab] = useState('incoming');
   const [data, setData] = useState({ accepted: [], incoming: [], outgoing: [] });
@@ -90,6 +92,123 @@ export function ConnectionsPage() {
   };
 
   const activeList = data[tab] || [];
+
+  if (isApp) {
+    const showRequests = tab === 'incoming' || tab === 'outgoing';
+    return (
+      <div className="mx-auto max-w-2xl pb-6">
+        {/* Underline Tabs: Requests | Your Connections */}
+        <div className="grid grid-cols-2 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          <button
+            type="button"
+            onClick={() => setTab('incoming')}
+            className={`border-b-2 py-3 text-sm font-bold transition ${
+              showRequests ? 'border-[#0D9458] text-[#0D9458]' : 'border-transparent text-slate-500'
+            }`}
+          >
+            Requests ({data.incoming.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('accepted')}
+            className={`border-b-2 py-3 text-sm font-bold transition ${
+              tab === 'accepted'
+                ? 'border-[#0D9458] text-[#0D9458]'
+                : 'border-transparent text-slate-500'
+            }`}
+          >
+            Your Connections ({data.accepted.length})
+          </button>
+        </div>
+
+        <div className="space-y-2.5 px-4 pt-4">
+          {loading ? (
+            <div className="h-32 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800" />
+          ) : (tab === 'incoming' ? data.incoming : data.accepted).length === 0 ? (
+            <EmptyState
+              icon={Users}
+              title={tab === 'incoming' ? 'No pending requests' : 'No connections yet'}
+              action={
+                <Link
+                  to="/roommates"
+                  className="rounded-full bg-[#0D9458] px-5 py-2 text-xs font-bold text-white"
+                >
+                  Find Roommates
+                </Link>
+              }
+            />
+          ) : (
+            (tab === 'incoming' ? data.incoming : data.accepted).map((item) => (
+              <div
+                key={item._id}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+              >
+                <Link
+                  to={`/roommates/${item.user._id}`}
+                  className="flex min-w-0 items-center gap-3"
+                >
+                  <img
+                    src={
+                      resolveMediaUrl(item.user.avatar) ||
+                      `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                        item.user.fullName
+                      )}&background=0D9458&color=fff`
+                    }
+                    alt={item.user.fullName}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                        item.user.fullName || 'U'
+                      )}&background=0D9458&color=fff`;
+                    }}
+                    className="h-11 w-11 shrink-0 rounded-full object-cover"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
+                      {item.user.fullName}
+                    </p>
+                    <p className="truncate text-xs text-slate-500">
+                      {tab === 'incoming' ? 'Wants to connect' : item.user.city || 'Connected'}
+                    </p>
+                  </div>
+                </Link>
+
+                {tab === 'incoming' ? (
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleRespond(item._id, 'accept')}
+                      className="rounded-full bg-[#0D9458] px-3.5 py-1.5 text-xs font-bold text-white"
+                    >
+                      Accept
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRespond(item._id, 'reject')}
+                      className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    >
+                      Decline
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex shrink-0 items-center gap-2">
+                    <BadgeCheck className="h-4.5 w-4.5 text-[#0D9458]" />
+                    <button
+                      type="button"
+                      onClick={() => handleChat(item.user._id)}
+                      className="rounded-full bg-[#E8F7EF] px-3.5 py-1.5 text-xs font-bold text-[#0D9458]"
+                    >
+                      Chat
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">

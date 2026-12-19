@@ -106,16 +106,23 @@ export function Navbar() {
     if (pathname.startsWith('/roommates/')) return 'Roommate Profile';
     if (pathname.startsWith('/flats/')) return 'Room Details';
     if (pathname.startsWith('/societies')) return 'Societies';
-    if (pathname.startsWith('/connections')) return 'Requests';
-    if (pathname.startsWith('/saved')) return 'Saved';
+    if (pathname.startsWith('/connections')) return 'Connections & Requests';
+    if (pathname.startsWith('/saved')) return 'Saved Favorites';
     if (pathname.startsWith('/my-')) return 'My Room Transfers';
     if (pathname.startsWith('/nearby-transfers')) return 'Nearby Room Transfers';
+    if (pathname.startsWith('/post')) return 'Post Room / Post Need';
+    if (pathname.startsWith('/notifications')) return 'Notifications';
+    if (pathname.startsWith('/edit-profile')) return 'Edit Profile';
+    if (pathname.startsWith('/verification')) return 'Safety & Verification';
+    if (pathname.startsWith('/support')) return 'Help & Support';
     if (pathname.startsWith('/settings')) return 'Settings';
+    if (pathname.startsWith('/admin')) return 'Admin Dashboard';
     if (pathname.startsWith('/roommates')) return 'Roommates';
     if (pathname.startsWith('/room-transfer')) return 'Room Transfer';
     if (pathname.startsWith('/messages')) return 'Chat';
     if (pathname.startsWith('/dashboard')) return 'Profile';
-    if (pathname.startsWith('/login')) return 'Sign In';
+    if (pathname.startsWith('/welcome')) return 'ROOMIXA';
+    if (pathname.startsWith('/login')) return 'Login';
     if (pathname.startsWith('/signup')) return 'Create Account';
     return 'ROOMIXA';
   };
@@ -151,57 +158,16 @@ export function Navbar() {
 
           <div className="flex items-center gap-1">
             {user && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNotifOpen((v) => !v);
-                    if (!notifOpen) loadNotifications();
-                  }}
-                  className="relative rounded-full p-2 text-slate-700 hover:bg-slate-200/60 dark:text-slate-200 dark:hover:bg-slate-800"
-                  aria-label="Notifications"
-                >
-                  <Bell className="h-5 w-5" strokeWidth={1.9} />
-                  {unreadNotifs > 0 && (
-                    <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-[#F7F9FA]" />
-                  )}
-                </button>
-                {notifOpen && (
-                  <div className="animate-fade-up absolute right-0 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-                    <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2 dark:border-slate-800">
-                      <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                        Alerts ({unreadNotifs})
-                      </span>
-                      {unreadNotifs > 0 && (
-                        <button
-                          type="button"
-                          onClick={handleMarkAllRead}
-                          className="text-[11px] font-bold text-[#0D9458]"
-                        >
-                          Mark read
-                        </button>
-                      )}
-                    </div>
-                    <div className="max-h-64 space-y-1 overflow-y-auto py-1">
-                      {notifications.length === 0 ? (
-                        <p className="px-3 py-4 text-center text-xs text-slate-400">No alerts yet</p>
-                      ) : (
-                        notifications.map((n) => (
-                          <Link
-                            key={n._id}
-                            to={n.link || '/dashboard'}
-                            onClick={() => setNotifOpen(false)}
-                            className="block rounded-xl px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800"
-                          >
-                            <p className="text-xs font-bold text-slate-900 dark:text-white">{n.title}</p>
-                            <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-500">{n.message}</p>
-                          </Link>
-                        ))
-                      )}
-                    </div>
-                  </div>
+              <Link
+                to="/notifications"
+                className="relative rounded-full p-2 text-slate-700 hover:bg-slate-200/60 dark:text-slate-200 dark:hover:bg-slate-800"
+                aria-label="Notifications"
+              >
+                <Bell className="h-5 w-5" strokeWidth={1.9} />
+                {unreadNotifs > 0 && (
+                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-[#F7F9FA]" />
                 )}
-              </div>
+              </Link>
             )}
 
             <button

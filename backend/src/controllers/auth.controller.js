@@ -17,7 +17,7 @@ function hashToken(rawToken) {
 }
 
 export const register = asyncHandler(async (req, res) => {
-  const { fullName, email, phone, password } = req.body;
+  const { fullName, email, phone, password, college } = req.body;
 
   if (!fullName || !fullName.trim()) {
     throw new AppError('Full name is required.', 400);
@@ -28,6 +28,7 @@ export const register = asyncHandler(async (req, res) => {
 
   const normalizedEmail = email ? String(email).trim().toLowerCase() : '';
   const normalizedPhone = phone ? normalizeIndianPhone(phone) : null;
+  const cleanCollege = college ? String(college).trim() : '';
 
   if (!normalizedEmail && !phone) {
     throw new AppError('Please provide an email address or a 10-digit phone number.', 400);
@@ -59,6 +60,13 @@ export const register = asyncHandler(async (req, res) => {
     fullName: fullName.trim(),
     ...(normalizedEmail ? { email: normalizedEmail } : {}),
     ...(normalizedPhone ? { phone: normalizedPhone } : {}),
+    ...(cleanCollege
+      ? {
+          professionStatus: 'Student',
+          college: cleanCollege,
+          organization: cleanCollege,
+        }
+      : {}),
     passwordHash,
     ...(rawVerifyToken
       ? {

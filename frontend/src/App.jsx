@@ -24,6 +24,9 @@ import { SettingsPage } from './pages/SettingsPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { SocietyPage } from './pages/SocietyPage';
 import { NearbyTransfersPage } from './pages/NearbyTransfersPage';
+import { PostHubPage } from './pages/PostHubPage';
+import { NotificationsPage } from './pages/NotificationsPage';
+import { HelpSupportPage } from './pages/HelpSupportPage';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
@@ -59,6 +62,14 @@ function AppRoutes() {
       />
 
       {/* Auth */}
+      <Route
+        path="/welcome"
+        element={
+          <AppShell>
+            <AuthPage mode="welcome" />
+          </AppShell>
+        }
+      />
       <Route
         path="/login"
         element={
@@ -229,8 +240,56 @@ function AppRoutes() {
         element={
           <AppShell>
             <ProtectedRoute>
-              <SettingsPage />
+              <SettingsPage defaultTab="menu" />
             </ProtectedRoute>
+          </AppShell>
+        }
+      />
+      <Route
+        path="/edit-profile"
+        element={
+          <AppShell>
+            <ProtectedRoute>
+              <SettingsPage defaultTab="profile" />
+            </ProtectedRoute>
+          </AppShell>
+        }
+      />
+      <Route
+        path="/verification"
+        element={
+          <AppShell>
+            <ProtectedRoute>
+              <SettingsPage defaultTab="verification" />
+            </ProtectedRoute>
+          </AppShell>
+        }
+      />
+      <Route
+        path="/post"
+        element={
+          <AppShell>
+            <ProtectedRoute>
+              <PostHubPage />
+            </ProtectedRoute>
+          </AppShell>
+        }
+      />
+      <Route
+        path="/notifications"
+        element={
+          <AppShell>
+            <ProtectedRoute>
+              <NotificationsPage />
+            </ProtectedRoute>
+          </AppShell>
+        }
+      />
+      <Route
+        path="/support"
+        element={
+          <AppShell>
+            <HelpSupportPage />
           </AppShell>
         }
       />

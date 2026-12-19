@@ -7,10 +7,10 @@ import { evaluateSuspiciousAccount } from '../utils/listingLifecycle.js';
 export const createReport = asyncHandler(async (req, res) => {
   const { targetType, targetId, reason, details = '' } = req.body;
 
-  if (!['user', 'property'].includes(targetType)) {
-    throw new AppError('Report targetType must be "user" or "property".', 400);
+  if (!['user', 'property', 'support'].includes(targetType)) {
+    throw new AppError('Report targetType must be "user", "property", or "support".', 400);
   }
-  if (!targetId || !reason || !reason.trim()) {
+  if ((targetType !== 'support' && !targetId) || !reason || !reason.trim()) {
     throw new AppError('Target ID and reason are required.', 400);
   }
 
@@ -30,7 +30,7 @@ export const createReport = asyncHandler(async (req, res) => {
       throw new AppError('Reported user not found.', 404);
     }
     payload.targetUser = targetUser._id;
-  } else {
+  } else if (targetType === 'property') {
     const targetProperty = await Property.findById(targetId);
     if (!targetProperty) {
       throw new AppError('Reported listing not found.', 404);

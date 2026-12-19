@@ -2,15 +2,16 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useGoogleLogin } from '@react-oauth/google';
 import {
+  Home,
   Mail,
   Phone,
   Lock,
   User,
+  GraduationCap,
   ArrowRight,
   CheckCircle2,
   Loader2,
   ShieldCheck,
-  GraduationCap,
 } from 'lucide-react';
 import { authApi } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -119,7 +120,9 @@ export function AuthPage({ mode: propMode }) {
 
   const resolvedMode =
     propMode ||
-    (location.pathname.includes('signup')
+    (location.pathname.includes('welcome')
+      ? 'welcome'
+      : location.pathname.includes('signup')
       ? 'signup'
       : location.pathname.includes('forgot-password')
       ? 'forgot'
@@ -134,6 +137,7 @@ export function AuthPage({ mode: propMode }) {
   // Phone / Email (Gmail) & Password state
   const [appChannel, setAppChannel] = useState('phone'); // 'phone' | 'gmail'
   const [fullName, setFullName] = useState('');
+  const [college, setCollege] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -178,7 +182,9 @@ export function AuthPage({ mode: propMode }) {
         toast.success(`Welcome back, ${data.user.fullName.split(' ')[0]}!`);
         navigate(isApp ? '/' : '/roommates');
       } else if (mode === 'signup') {
-        const payload = usePhoneChannel ? { fullName, phone, password } : { fullName, email, password };
+        const payload = usePhoneChannel
+          ? { fullName, phone, password, college }
+          : { fullName, email, password, college };
         const { data } = await authApi.register(payload);
         setSession(data.token, data.user);
         toast.success('Account created!');
@@ -281,14 +287,69 @@ export function AuthPage({ mode: propMode }) {
     );
   }
 
+  if (isApp && mode === 'welcome') {
+    return (
+      <div className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-md flex-col justify-center px-6 py-8 text-center">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#0D9458] text-white shadow-md">
+          <Home className="h-8 w-8" strokeWidth={2.3} />
+        </div>
+        <p className="mt-3 text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+          ROOM<span className="text-[#0D9458]">IXA</span>
+        </p>
+
+        <h1 className="mt-8 text-2xl font-extrabold text-slate-900 dark:text-white">
+          Welcome Back!
+        </h1>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          Find your perfect roommate
+        </p>
+
+        <div className="mt-8 space-y-3">
+          <button
+            type="button"
+            onClick={() => setMode('login')}
+            className="w-full rounded-2xl bg-[#0D9458] py-3.5 text-sm font-bold text-white shadow-sm active:scale-[0.99]"
+          >
+            Login
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('signup')}
+            className="w-full rounded-2xl border border-[#0D9458]/40 bg-white py-3.5 text-sm font-bold text-[#0D9458] dark:bg-slate-900"
+          >
+            Sign Up
+          </button>
+        </div>
+
+        {GOOGLE_CLIENT_ID && !isCapacitorShell && (
+          <div className="mt-6">
+            <div className="relative mb-3 flex items-center justify-center">
+              <div className="w-full border-t border-slate-200 dark:border-slate-800" />
+              <span className="bg-[#F7F9FA] px-2.5 text-[11px] font-semibold text-slate-400 dark:bg-slate-950">
+                Or
+              </span>
+            </div>
+            <ConfiguredGoogleButton
+              onAccessToken={handleGoogleAccessToken}
+              onError={(msg) => toast.error(msg)}
+              disabled={Boolean(socialLoading)}
+            />
+          </div>
+        )}
+      </div>
+    );
+  }
+
   if (isApp) {
     return (
       <div className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-md flex-col justify-center px-5 py-6">
         <div className="flex flex-col items-center text-center">
-          <img src="/icon-192.png" alt="ROOMIXA" className="h-14 w-14 rounded-2xl shadow-sm" />
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0D9458] text-white shadow-sm">
+            <Home className="h-7 w-7" strokeWidth={2.3} />
+          </div>
           <h1 className="mt-3 text-xl font-extrabold text-slate-900 dark:text-white">
             {mode === 'signup' && 'Create Account'}
-            {mode === 'login' && 'Welcome to ROOMIXA'}
+            {mode === 'login' && 'Login'}
             {mode === 'forgot' && 'Reset Password'}
             {mode === 'reset' && 'New Password'}
           </h1>
@@ -297,7 +358,9 @@ export function AuthPage({ mode: propMode }) {
               ? 'Enter your registered Gmail'
               : mode === 'reset'
               ? 'Set a new password'
-              : 'Use your Phone Number or Gmail'}
+              : mode === 'signup'
+              ? 'Join ROOMIXA today'
+              : 'Welcome back! Use Phone or Gmail'}
           </p>
         </div>
 
@@ -422,19 +485,32 @@ export function AuthPage({ mode: propMode }) {
                   <div className="mt-1.5 text-right">
                     <Link
                       to="/forgot-password"
-                      className="text-[11px] font-bold text-brand-600"
+                      className="text-[11px] font-bold text-[#0D9458]"
                     >
-                      Forgot password?
+                      Forgot Password?
                     </Link>
                   </div>
                 )}
               </div>
             )}
 
+            {mode === 'signup' && (
+              <div className="relative">
+                <GraduationCap className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                <input
+                  type="text"
+                  value={college}
+                  onChange={(e) => setCollege(e.target.value)}
+                  placeholder="College / University (Optional)"
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 py-3 pl-10 pr-4 text-sm font-medium focus:border-brand-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                />
+              </div>
+            )}
+
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3 text-sm font-extrabold text-white shadow-sm active:scale-[0.99] disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0D9458] py-3 text-sm font-extrabold text-white shadow-sm active:scale-[0.99] disabled:opacity-60"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               {mode === 'signup' && 'Create Account'}

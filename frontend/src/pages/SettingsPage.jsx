@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ShieldCheck,
   Lock,
@@ -10,11 +10,19 @@ import {
   Loader2,
   UserCheck,
   Trash2,
+  Camera,
+  ChevronRight,
+  Bell,
+  Globe,
+  Info,
+  LogOut,
+  ArrowLeft,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
-import { authApi, userApi } from '../services/api';
+import { authApi, resolveMediaUrl, uploadApi, userApi } from '../services/api';
+import { useAppMode } from '../utils/appMode';
 import {
   INDIAN_CITIES,
   HOBBIES_LIST,
@@ -25,13 +33,21 @@ import { ImageUploader } from '../components/common/ImageUploader';
 import { VerificationBadge } from '../components/common/Badge';
 import { LocationSelector } from '../components/common/LocationSelector';
 
-export function SettingsPage() {
+export function SettingsPage({ defaultTab = 'profile' }) {
   const { user, setUser, refreshMe, logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
+  const { theme, themeMode, setTheme, toggleTheme, language, setLanguage } = useTheme();
   const toast = useToast();
   const navigate = useNavigate();
+  const isApp = useAppMode();
 
-  const [tab, setTab] = useState('profile');
+  const [tab, setTab] = useState(defaultTab);
+  const [appSubView, setAppSubView] = useState(defaultTab); // 'menu' | 'profile' | 'verification' | 'notifications' | 'security'
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+
+  useEffect(() => {
+    setTab(defaultTab === 'menu' ? 'safety' : defaultTab);
+    setAppSubView(defaultTab);
+  }, [defaultTab]);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     fullName: user?.fullName || '',
@@ -200,6 +216,485 @@ export function SettingsPage() {
   };
 
   const localities = getLocalitiesForCity(form.city);
+
+  const handleAvatarUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingAvatar(true);
+    try {
+      const { data } = await uploadApi.images([file]);
+      const url = data.images?.[0]?.url;
+      if (url) {
+        setForm((p) => ({ ...p, avatar: url }));
+        await userApi.updateProfile({ avatar: url });
+        await refreshMe();
+        toast.success('Photo updated!');
+      }
+    } catch {
+      toast.error('Could not upload photo.');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  if (isApp) {
+    /* Blueprint: Edit Profile */
+    if (appSubView === 'profile') {
+      const initials = String(form.fullName || 'U')
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((s) => s[0]?.toUpperCase() || '')
+        .join('');
+
+      return (
+        <div className="mx-auto max-w-2xl px-4 pb-8 pt-3">
+          <form onSubmit={handleSaveProfile} className="space-y-4">
+            <div className="flex flex-col items-center">
+              <div className="relative">
+                <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-[#0D9458] text-xl font-extrabold text-white ring-4 ring-[#E8F7EF]">
+                  {form.avatar ? (
+                    <img
+                      src={resolveMediaUrl(form.avatar)}
+                      alt={form.fullName}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span>{initials || 'RM'}</span>
+                  )}
+                </div>
+                <label className="absolute bottom-0 right-0 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#0D9458] text-white shadow-md ring-2 ring-white">
+                  {uploadingAvatar ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Camera className="h-4 w-4" />
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleAvatarUpload}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+              <div className="px-4 py-3">
+                <label className="block text-[11px] font-bold text-slate-400">Name</label>
+                <input
+                  required
+                  value={form.fullName}
+                  onChange={(e) => setForm((p) => ({ ...p, fullName: e.target.value }))}
+                  className="mt-0.5 w-full bg-transparent text-sm font-bold text-slate-900 focus:outline-none dark:text-white"
+                />
+              </div>
+
+              <div className="px-4 py-3">
+                <label className="block text-[11px] font-bold text-slate-400">
+                  Course / Profession
+                </label>
+                <input
+                  value={form.professionStatus === 'Student' ? form.course : form.jobDesignation}
+                  onChange={(e) =>
+                    setForm((p) =>
+                      p.professionStatus === 'Student'
+                        ? { ...p, course: e.target.value }
+                        : { ...p, jobDesignation: e.target.value }
+                    )
+                  }
+                  placeholder={form.professionStatus || 'e.g. B.Tech CSE'}
+                  className="mt-0.5 w-full bg-transparent text-sm font-bold text-slate-900 focus:outline-none dark:text-white"
+                />
+              </div>
+
+              <div className="px-4 py-3">
+                <label className="block text-[11px] font-bold text-slate-400">
+                  College / Company
+                </label>
+                <input
+                  value={form.professionStatus === 'Student' ? form.college : form.company}
+                  onChange={(e) =>
+                    setForm((p) =>
+                      p.professionStatus === 'Student'
+                        ? { ...p, college: e.target.value, organization: e.target.value }
+                        : { ...p, company: e.target.value, organization: e.target.value }
+                    )
+                  }
+                  placeholder="Enter college or company"
+                  className="mt-0.5 w-full bg-transparent text-sm font-bold text-slate-900 focus:outline-none dark:text-white"
+                />
+              </div>
+
+              <div className="px-4 py-3">
+                <label className="block text-[11px] font-bold text-slate-400">
+                  City &amp; Preferences
+                </label>
+                <div className="mt-1 grid grid-cols-2 gap-2">
+                  <select
+                    value={form.city}
+                    onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))}
+                    className="rounded-xl bg-slate-50 px-2.5 py-2 text-xs font-bold dark:bg-slate-800"
+                  >
+                    {INDIAN_CITIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={form.roomSharingPreference}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, roomSharingPreference: e.target.value }))
+                    }
+                    className="rounded-xl bg-slate-50 px-2.5 py-2 text-xs font-bold dark:bg-slate-800"
+                  >
+                    <option value="Any">Roommate / Room</option>
+                    <option value="Single Room">Single Room</option>
+                    <option value="Double Sharing">Double Sharing</option>
+                    <option value="Triple Sharing">Triple Sharing</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0D9458] py-3.5 text-sm font-bold text-white shadow-sm disabled:opacity-60"
+            >
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+              Save Changes
+            </button>
+          </form>
+        </div>
+      );
+    }
+
+    /* Blueprint: Safety & Verification */
+    if (appSubView === 'verification') {
+      const isVerified = user?.verificationStatus === 'verified';
+      return (
+        <div className="mx-auto max-w-2xl space-y-4 px-4 pb-8 pt-4">
+          <div className="rounded-3xl border border-slate-100 bg-white p-6 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#E8F7EF] text-[#0D9458]">
+              <ShieldCheck className="h-9 w-9" />
+            </div>
+            <h1 className="mt-3 text-lg font-extrabold text-slate-900 dark:text-white">
+              {isVerified
+                ? 'Verified Account'
+                : user?.verificationStatus === 'pending'
+                ? 'Verification Pending'
+                : 'Verify Your Account'}
+            </h1>
+            <p className="mt-0.5 text-xs text-slate-500">
+              {isVerified
+                ? 'You are verified!'
+                : 'Verify your identity for higher trust & replies'}
+            </p>
+
+            <div className="mt-5 space-y-2.5 text-left">
+              {[
+                { label: 'Email Verified', ok: Boolean(user?.isEmailVerified) },
+                { label: 'Phone Verified', ok: Boolean(user?.isPhoneVerified) },
+                {
+                  label: 'Student / College Verified',
+                  ok: Boolean(user?.isStudentVerified || isVerified),
+                },
+              ].map((row) => (
+                <div
+                  key={row.label}
+                  className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs font-bold dark:bg-slate-800"
+                >
+                  <CheckCircle2
+                    className={`h-4 w-4 ${row.ok ? 'text-[#0D9458]' : 'text-slate-300'}`}
+                  />
+                  <span className="text-slate-800 dark:text-slate-100">{row.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {!isVerified && (
+            <form
+              onSubmit={handleRequestVerification}
+              className="space-y-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+            >
+              <input
+                value={studentIdNumber}
+                onChange={(e) => setStudentIdNumber(e.target.value)}
+                placeholder="College ID / Work ID (optional)"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-800"
+              />
+              <textarea
+                rows={2}
+                required
+                value={verifyNote}
+                onChange={(e) => setVerifyNote(e.target.value)}
+                placeholder="College / Company details for verification..."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm dark:border-slate-700 dark:bg-slate-800"
+              />
+              <button
+                type="submit"
+                className="w-full rounded-2xl bg-[#0D9458] py-3 text-sm font-bold text-white"
+              >
+                Submit Verification
+              </button>
+            </form>
+          )}
+        </div>
+      );
+    }
+
+    /* App Subviews from Settings Menu: Notifications | Security */
+    if (appSubView === 'notifications') {
+      return (
+        <div className="mx-auto max-w-2xl px-4 pb-8 pt-3">
+          <button
+            type="button"
+            onClick={() => setAppSubView('menu')}
+            className="mb-3 inline-flex items-center gap-1.5 text-xs font-bold text-[#0D9458]"
+          >
+            <ArrowLeft className="h-4 w-4" /> Back to Settings
+          </button>
+          <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+            {[
+              { key: 'savedSearchAlerts', label: 'New Room Matches' },
+              { key: 'connectionAlerts', label: 'Connection Requests' },
+              { key: 'chatAlerts', label: 'Chat Messages' },
+              { key: 'listingExpiryAlerts', label: 'Listing Updates' },
+            ].map((pref) => (
+              <label
+                key={pref.key}
+                className="flex cursor-pointer items-center justify-between px-4 py-4"
+              >
+                <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                  {pref.label}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(form.notificationPreferences?.[pref.key])}
+                  onChange={(e) => {
+                    const nextPrefs = {
+                      ...form.notificationPreferences,
+                      [pref.key]: e.target.checked,
+                    };
+                    setForm((p) => ({ ...p, notificationPreferences: nextPrefs }));
+                    userApi
+                      .updateProfile({ notificationPreferences: nextPrefs })
+                      .then((res) => {
+                        setUser(res.data.user);
+                        toast.success('Updated');
+                      })
+                      .catch(() => {});
+                  }}
+                  className="h-4.5 w-4.5 accent-[#0D9458]"
+                />
+              </label>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (appSubView === 'security') {
+      return (
+        <div className="mx-auto max-w-2xl space-y-4 px-4 pb-8 pt-3">
+          <button
+            type="button"
+            onClick={() => setAppSubView('menu')}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0D9458]"
+          >
+            <ArrowLeft className="h-4 w-4" /> Back to Settings
+          </button>
+
+          <form
+            onSubmit={handleChangePassword}
+            className="space-y-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+          >
+            <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
+              Change Password
+            </h2>
+            <input
+              type="password"
+              value={passwords.currentPassword}
+              onChange={(e) =>
+                setPasswords((p) => ({ ...p, currentPassword: e.target.value }))
+              }
+              placeholder="Current password"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-800"
+            />
+            <input
+              type="password"
+              required
+              minLength={6}
+              value={passwords.newPassword}
+              onChange={(e) => setPasswords((p) => ({ ...p, newPassword: e.target.value }))}
+              placeholder="New password (min 6 chars)"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-800"
+            />
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-[#0D9458] py-2.5 text-xs font-bold text-white"
+            >
+              Update Password
+            </button>
+          </form>
+
+          <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
+              Blocked Users
+            </h2>
+            {blockedUsers.length === 0 ? (
+              <p className="mt-1 text-xs text-slate-500">No blocked users.</p>
+            ) : (
+              <div className="mt-2.5 space-y-2">
+                {blockedUsers.map((u) => (
+                  <div
+                    key={u._id}
+                    className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs dark:bg-slate-800"
+                  >
+                    <span className="font-bold">{u.fullName}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleUnblock(u._id)}
+                      className="font-bold text-[#0D9458]"
+                    >
+                      Unblock
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-4 dark:border-rose-900/50 dark:bg-rose-950/20">
+            <p className="text-xs font-extrabold text-rose-700 dark:text-rose-300">
+              Delete Account Permanently
+            </p>
+            <div className="mt-2.5 flex gap-2">
+              <input
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                placeholder='Type "DELETE"'
+                className="flex-1 rounded-xl border border-rose-300 bg-white px-3 py-2 text-xs dark:border-rose-800 dark:bg-slate-900"
+              />
+              <button
+                type="button"
+                disabled={deleteConfirmText !== 'DELETE' || deletingAccount}
+                onClick={async () => {
+                  setDeletingAccount(true);
+                  try {
+                    const res = await userApi.deleteAccount('DELETE');
+                    toast.success(res.data.message);
+                    logout();
+                    navigate('/');
+                  } catch (err) {
+                    toast.error(err.response?.data?.message || 'Failed.');
+                  } finally {
+                    setDeletingAccount(false);
+                  }
+                }}
+                className="rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white disabled:opacity-50"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    /* Blueprint: Main Settings Menu Screen */
+    const nextThemeMode =
+      themeMode === 'system' ? 'light' : themeMode === 'light' ? 'dark' : 'system';
+
+    return (
+      <div className="mx-auto max-w-2xl space-y-4 px-4 pb-8 pt-3">
+        <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+          <button
+            type="button"
+            onClick={() => setAppSubView('notifications')}
+            className="flex w-full items-center justify-between px-4 py-4 text-left"
+          >
+            <span className="flex items-center gap-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
+              <Bell className="h-4.5 w-4.5 text-[#0D9458]" /> Notifications
+            </span>
+            <ChevronRight className="h-4 w-4 text-slate-400" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              userApi
+                .getBlocked()
+                .then((res) => setBlockedUsers(res.data.users || []))
+                .catch(() => {});
+              setAppSubView('security');
+            }}
+            className="flex w-full items-center justify-between px-4 py-4 text-left"
+          >
+            <span className="flex items-center gap-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
+              <Lock className="h-4.5 w-4.5 text-[#0D9458]" /> Privacy &amp; Security
+            </span>
+            <ChevronRight className="h-4 w-4 text-slate-400" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setLanguage(language === 'English' ? 'Hindi' : 'English')}
+            className="flex w-full items-center justify-between px-4 py-4 text-left"
+          >
+            <span className="flex items-center gap-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
+              <Globe className="h-4.5 w-4.5 text-[#0D9458]" /> Language
+            </span>
+            <span className="flex items-center gap-1 text-xs font-bold text-slate-500">
+              {language} <ChevronRight className="h-4 w-4 text-slate-400" />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTheme(nextThemeMode)}
+            className="flex w-full items-center justify-between px-4 py-4 text-left"
+          >
+            <span className="flex items-center gap-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
+              {theme === 'dark' ? (
+                <Moon className="h-4.5 w-4.5 text-[#0D9458]" />
+              ) : (
+                <Sun className="h-4.5 w-4.5 text-[#0D9458]" />
+              )}{' '}
+              App Theme
+            </span>
+            <span className="flex items-center gap-1 text-xs font-bold capitalize text-slate-500">
+              {themeMode} <ChevronRight className="h-4 w-4 text-slate-400" />
+            </span>
+          </button>
+
+          <Link
+            to="/support?section=about"
+            className="flex w-full items-center justify-between px-4 py-4 text-left"
+          >
+            <span className="flex items-center gap-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
+              <Info className="h-4.5 w-4.5 text-[#0D9458]" /> About ROOMIXA
+            </span>
+            <ChevronRight className="h-4 w-4 text-slate-400" />
+          </Link>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            logout();
+            navigate('/');
+          }}
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-rose-100 bg-white py-3.5 text-sm font-bold text-rose-600 shadow-sm dark:border-rose-900/40 dark:bg-slate-900"
+        >
+          <LogOut className="h-4 w-4" /> Logout
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">

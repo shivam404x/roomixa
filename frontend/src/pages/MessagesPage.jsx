@@ -473,7 +473,7 @@ export function MessagesPage() {
                   </div>
                 ) : (
                   requestsData.incoming.map((conn) => {
-                    const person = conn.requester || conn.otherUser;
+                    const person = conn.user || conn.requester || conn.otherUser;
                     return (
                       <div
                         key={conn._id}

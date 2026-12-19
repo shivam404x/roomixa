@@ -41,7 +41,6 @@ export function DashboardPage() {
   const navigate = useNavigate();
   const isApp = useAppMode();
   const [myTransfersCount, setMyTransfersCount] = useState(0);
-  const [supportOpen, setSupportOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const {
     coords,
@@ -190,11 +189,16 @@ export function DashboardPage() {
       .join('');
 
     const menuItems = [
+      { label: 'Post Room / Need', icon: Plus, to: '/post' },
       { label: 'My Room Transfers', icon: ArrowRightLeft, to: '/my-transfers' },
+      { label: 'Saved Favorites', icon: HeartHandshake, to: '/saved' },
       { label: 'Nearby Room Transfers', icon: MapPin, to: '/nearby-transfers' },
-      { label: 'Nearby Societies', icon: Building2, to: '/roommates' },
+      { label: 'Safety & Verification', icon: ShieldCheck, to: '/verification' },
       { label: 'Settings', icon: Settings, to: '/settings' },
-      { label: 'Help & Support', icon: HelpCircle, onClick: () => setSupportOpen(true) },
+      { label: 'Help & Support', icon: HelpCircle, to: '/support' },
+      ...(user?.role === 'admin'
+        ? [{ label: 'Admin Dashboard', icon: Building2, to: '/admin' }]
+        : []),
       {
         label: 'Log Out',
         icon: LogOut,
@@ -209,7 +213,7 @@ export function DashboardPage() {
       <div className="mx-auto max-w-2xl space-y-4 px-4 pb-6 pt-2">
         {/* Screen 6: Profile Header Card */}
         <Link
-          to="/settings"
+          to="/edit-profile"
           className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)] dark:border-slate-800 dark:bg-slate-900"
         >
           <div className="flex min-w-0 items-center gap-3.5">
@@ -288,28 +292,6 @@ export function DashboardPage() {
             );
           })}
         </div>
-
-        <Modal
-          open={supportOpen}
-          onClose={() => setSupportOpen(false)}
-          title="Help & Support"
-        >
-          <div className="space-y-3 text-sm text-slate-600 dark:text-slate-300">
-            <p>
-              Need help with a room transfer, roommate post, or account? Reach out anytime:
-            </p>
-            <div className="rounded-xl bg-[#E8F7EF] p-3 text-xs font-bold text-[#0D9458]">
-              Email: support@roomixa.in
-            </div>
-            <button
-              type="button"
-              onClick={() => setSupportOpen(false)}
-              className="w-full rounded-xl bg-[#0D9458] py-2.5 text-xs font-bold text-white"
-            >
-              Close
-            </button>
-          </div>
-        </Modal>
       </div>
     );
   }

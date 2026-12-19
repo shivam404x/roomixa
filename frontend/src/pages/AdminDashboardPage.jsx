@@ -13,12 +13,14 @@ import {
   MapPin,
   FileCheck,
 } from 'lucide-react';
-import { adminApi } from '../services/api';
+import { adminApi, resolveMediaUrl } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { formatINR } from '../data/indianCities';
+import { useAppMode } from '../utils/appMode';
 
 export function AdminDashboardPage() {
   const toast = useToast();
+  const isApp = useAppMode();
   const [tab, setTab] = useState('reports');
   const [stats, setStats] = useState(null);
   const [reports, setReports] = useState([]);
@@ -128,6 +130,190 @@ export function AdminDashboardPage() {
       toast.error(err.response?.data?.message || 'Could not review verification request.');
     }
   };
+
+  if (isApp) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-4 px-4 pb-8 pt-2">
+        {/* Emerald Admin Banner + 4 KPI Tiles */}
+        <div className="rounded-3xl bg-[#0D9458] p-4 text-white shadow-sm">
+          <div className="flex items-center justify-between">
+            <h1 className="text-base font-extrabold">Admin Dashboard</h1>
+            <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold">
+              Live
+            </span>
+          </div>
+          {stats && (
+            <div className="mt-3 grid grid-cols-4 gap-2">
+              {[
+                { label: 'Users', val: stats.totalUsers },
+                { label: 'Listings', val: stats.activeListings },
+                { label: 'Reports', val: stats.openReports },
+                { label: 'Verifs', val: stats.pendingVerifications },
+              ].map((kpi) => (
+                <div
+                  key={kpi.label}
+                  className="rounded-2xl bg-white p-2.5 text-center text-slate-900"
+                >
+                  <p className="text-[10px] font-bold text-slate-500">{kpi.label}</p>
+                  <p className="mt-0.5 text-base font-extrabold text-[#0D9458]">{kpi.val}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Filter Pills */}
+        <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
+          {[
+            { key: 'reports', label: `Reports (${reports.length})` },
+            { key: 'users', label: `Users (${users.length})` },
+            { key: 'properties', label: `Listings (${properties.length})` },
+            { key: 'verifications', label: `Verifs (${verifications.length})` },
+          ].map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setTab(t.key)}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold ${
+                tab === t.key
+                  ? 'bg-[#0D9458] text-white'
+                  : 'border border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Moderation Content */}
+        <div className="space-y-2.5">
+          {tab === 'reports' &&
+            reports.map((r) => (
+              <div
+                key={r._id}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+              >
+                <div className="min-w-0 flex-1">
+                  <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold uppercase text-rose-600">
+                    {r.status} • {r.targetType}
+                  </span>
+                  <p className="mt-1 truncate text-sm font-extrabold text-slate-900 dark:text-white">
+                    {r.reason}
+                  </p>
+                  <p className="truncate text-xs text-slate-500">
+                    By {r.reporter?.fullName || 'Member'}
+                  </p>
+                </div>
+                {r.status === 'open' && (
+                  <button
+                    type="button"
+                    onClick={() => handleReportAction(r._id, 'resolved')}
+                    className="shrink-0 rounded-full bg-[#0D9458] px-3.5 py-1.5 text-xs font-bold text-white"
+                  >
+                    Resolve
+                  </button>
+                )}
+              </div>
+            ))}
+
+          {tab === 'users' &&
+            users.slice(0, 20).map((u) => (
+              <div
+                key={u._id}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <img
+                    src={
+                      resolveMediaUrl(u.avatar) ||
+                      `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                        u.fullName || 'U'
+                      )}&background=0D9458&color=fff`
+                    }
+                    alt={u.fullName}
+                    className="h-10 w-10 shrink-0 rounded-full object-cover"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
+                      {u.fullName}
+                    </p>
+                    <p className="truncate text-[11px] text-slate-500">
+                      {u.city || 'India'} • {u.verificationStatus}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleUserModeration(u._id, {
+                      verificationStatus:
+                        u.verificationStatus === 'verified' ? 'unverified' : 'verified',
+                    })
+                  }
+                  className="shrink-0 rounded-full bg-[#E8F7EF] px-3 py-1 text-[11px] font-bold text-[#0D9458]"
+                >
+                  {u.verificationStatus === 'verified' ? 'Verified' : 'Verify'}
+                </button>
+              </div>
+            ))}
+
+          {tab === 'properties' &&
+            properties.slice(0, 20).map((p) => (
+              <div
+                key={p._id}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
+                    {p.title}
+                  </p>
+                  <p className="truncate text-xs text-slate-500">
+                    {p.city} • {formatINR(p.monthlyRent)} • {p.status}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handlePropertyModeration(p._id, {
+                      status: p.status === 'removed' ? 'available' : 'removed',
+                    })
+                  }
+                  className="shrink-0 rounded-full border border-slate-200 px-3 py-1 text-xs font-bold text-slate-700"
+                >
+                  {p.status === 'removed' ? 'Restore' : 'Remove'}
+                </button>
+              </div>
+            ))}
+
+          {tab === 'verifications' &&
+            verifications.map((v) => (
+              <div
+                key={v._id}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
+                    {v.user?.fullName || 'Member'}
+                  </p>
+                  <p className="truncate text-xs text-slate-500">
+                    {v.note || v.studentIdNumber || v.status}
+                  </p>
+                </div>
+                {v.status === 'pending' && (
+                  <button
+                    type="button"
+                    onClick={() => handleVerificationReview(v._id, 'approved')}
+                    className="shrink-0 rounded-full bg-[#0D9458] px-3.5 py-1.5 text-xs font-bold text-white"
+                  >
+                    Approve
+                  </button>
+                )}
+              </div>
+            ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
