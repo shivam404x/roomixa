@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useGoogleLogin } from '@react-oauth/google';
 import {
   Mail,
+  Phone,
   Lock,
   User,
   ArrowRight,
@@ -14,6 +15,7 @@ import {
 import { authApi } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useAppMode } from '../utils/appMode';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 const FACEBOOK_APP_ID = import.meta.env.VITE_FACEBOOK_APP_ID || '';
@@ -109,6 +111,11 @@ export function AuthPage({ mode: propMode }) {
   const navigate = useNavigate();
   const { setSession, refreshMe } = useAuth();
   const toast = useToast();
+  const isApp = useAppMode();
+  const isCapacitorShell =
+    typeof window !== 'undefined' &&
+    (Boolean(window.Capacitor?.isNativePlatform?.()) ||
+      /Capacitor/i.test(window.navigator?.userAgent || ''));
 
   const resolvedMode =
     propMode ||
@@ -124,8 +131,10 @@ export function AuthPage({ mode: propMode }) {
 
   const [mode, setMode] = useState(resolvedMode);
 
-  // Email / Gmail & Password state
+  // Phone / Email (Gmail) & Password state
+  const [appChannel, setAppChannel] = useState('phone'); // 'phone' | 'gmail'
   const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -160,17 +169,20 @@ export function AuthPage({ mode: propMode }) {
     e.preventDefault();
     setLoading(true);
     setDevInfo(null);
+    const usePhoneChannel = isApp && appChannel === 'phone' && mode !== 'forgot' && mode !== 'reset';
     try {
       if (mode === 'login') {
-        const { data } = await authApi.login({ email, password });
+        const payload = usePhoneChannel ? { phone, password } : { email, password };
+        const { data } = await authApi.login(payload);
         setSession(data.token, data.user);
         toast.success(`Welcome back, ${data.user.fullName.split(' ')[0]}!`);
-        navigate('/roommates');
+        navigate(isApp ? '/' : '/roommates');
       } else if (mode === 'signup') {
-        const { data } = await authApi.register({ fullName, email, password });
+        const payload = usePhoneChannel ? { fullName, phone, password } : { fullName, email, password };
+        const { data } = await authApi.register(payload);
         setSession(data.token, data.user);
-        toast.success('Account created! Explore societies or post a roommate need anytime.');
-        navigate('/roommates');
+        toast.success('Account created!');
+        navigate(isApp ? '/' : '/roommates');
       } else if (mode === 'forgot') {
         const { data } = await authApi.forgotPassword(email);
         toast.success(data.message);
@@ -259,11 +271,215 @@ export function AuthPage({ mode: propMode }) {
           )}
           <h2 className="mt-4 text-xl font-bold">{verifyState.message || 'Email Verification'}</h2>
           <Link
-            to="/dashboard"
+            to={isApp ? '/' : '/dashboard'}
             className="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
           >
             Continue to ROOMIXA <ArrowRight className="h-4 w-4" />
           </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (isApp) {
+    return (
+      <div className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-md flex-col justify-center px-5 py-6">
+        <div className="flex flex-col items-center text-center">
+          <img src="/icon-192.png" alt="ROOMIXA" className="h-14 w-14 rounded-2xl shadow-sm" />
+          <h1 className="mt-3 text-xl font-extrabold text-slate-900 dark:text-white">
+            {mode === 'signup' && 'Create Account'}
+            {mode === 'login' && 'Welcome to ROOMIXA'}
+            {mode === 'forgot' && 'Reset Password'}
+            {mode === 'reset' && 'New Password'}
+          </h1>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            {mode === 'forgot'
+              ? 'Enter your registered Gmail'
+              : mode === 'reset'
+              ? 'Set a new password'
+              : 'Use your Phone Number or Gmail'}
+          </p>
+        </div>
+
+        <div className="mt-5 rounded-3xl border border-slate-200/90 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
+          {mode !== 'forgot' && mode !== 'reset' && (
+            <>
+              {/* Login vs Sign Up */}
+              <div className="mb-3 grid grid-cols-2 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setMode('login')}
+                  className={`rounded-lg py-2 text-xs font-extrabold transition ${
+                    mode === 'login'
+                      ? 'bg-white text-brand-700 shadow-sm dark:bg-slate-700 dark:text-white'
+                      : 'text-slate-500 dark:text-slate-300'
+                  }`}
+                >
+                  Login
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode('signup')}
+                  className={`rounded-lg py-2 text-xs font-extrabold transition ${
+                    mode === 'signup'
+                      ? 'bg-white text-brand-700 shadow-sm dark:bg-slate-700 dark:text-white'
+                      : 'text-slate-500 dark:text-slate-300'
+                  }`}
+                >
+                  Sign Up
+                </button>
+              </div>
+
+              {/* Phone Number vs Gmail */}
+              <div className="mb-4 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAppChannel('phone')}
+                  className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition ${
+                    appChannel === 'phone'
+                      ? 'border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300'
+                      : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                  }`}
+                >
+                  <Phone className="h-3.5 w-3.5" /> Phone Number
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAppChannel('gmail')}
+                  className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition ${
+                    appChannel === 'gmail'
+                      ? 'border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300'
+                      : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                  }`}
+                >
+                  <Mail className="h-3.5 w-3.5" /> Gmail
+                </button>
+              </div>
+            </>
+          )}
+
+          <form onSubmit={handleEmailSubmit} className="space-y-3.5">
+            {mode === 'signup' && (
+              <div className="relative">
+                <User className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Full Name"
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 py-3 pl-10 pr-4 text-sm font-medium focus:border-brand-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                />
+              </div>
+            )}
+
+            {mode !== 'reset' &&
+              (appChannel === 'phone' && mode !== 'forgot' ? (
+                <div className="flex items-center overflow-hidden rounded-xl border border-slate-300 bg-slate-50 focus-within:border-brand-600 focus-within:bg-white dark:border-slate-700 dark:bg-slate-800">
+                  <span className="border-r border-slate-200 px-3 py-3 text-xs font-extrabold text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                    +91
+                  </span>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    required
+                    maxLength={10}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    placeholder="10-digit Phone Number"
+                    className="w-full bg-transparent px-3 py-3 text-sm font-medium focus:outline-none"
+                  />
+                </div>
+              ) : (
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@gmail.com"
+                    className="w-full rounded-xl border border-slate-300 bg-slate-50 py-3 pl-10 pr-4 text-sm font-medium focus:border-brand-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                  />
+                </div>
+              ))}
+
+            {mode !== 'forgot' && (
+              <div>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={mode === 'reset' ? 'New Password' : 'Password (min 6 chars)'}
+                    className="w-full rounded-xl border border-slate-300 bg-slate-50 py-3 pl-10 pr-4 text-sm font-medium focus:border-brand-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                  />
+                </div>
+                {mode === 'login' && appChannel === 'gmail' && (
+                  <div className="mt-1.5 text-right">
+                    <Link
+                      to="/forgot-password"
+                      className="text-[11px] font-bold text-brand-600"
+                    >
+                      Forgot password?
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3 text-sm font-extrabold text-white shadow-sm active:scale-[0.99] disabled:opacity-60"
+            >
+              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+              {mode === 'signup' && 'Create Account'}
+              {mode === 'login' &&
+                (appChannel === 'phone' ? 'Continue with Phone' : 'Continue with Gmail')}
+              {mode === 'forgot' && 'Send Reset Link'}
+              {mode === 'reset' && 'Update Password'}
+            </button>
+          </form>
+
+          {appChannel === 'gmail' &&
+            GOOGLE_CLIENT_ID &&
+            !isCapacitorShell &&
+            mode !== 'forgot' &&
+            mode !== 'reset' && (
+              <div className="mt-4">
+                <div className="relative mb-3 flex items-center justify-center">
+                  <div className="w-full border-t border-slate-200 dark:border-slate-800" />
+                  <span className="bg-white px-2.5 text-[10px] font-bold uppercase text-slate-400 dark:bg-slate-900">
+                    or
+                  </span>
+                </div>
+                <ConfiguredGoogleButton
+                  onAccessToken={handleGoogleAccessToken}
+                  onError={(msg) => toast.error(msg)}
+                  disabled={Boolean(socialLoading)}
+                />
+              </div>
+            )}
+
+          {(mode === 'forgot' || mode === 'reset') && (
+            <div className="mt-4 text-center">
+              <Link to="/login" className="text-xs font-bold text-brand-600">
+                Back to Login
+              </Link>
+            </div>
+          )}
+
+          {devInfo?.type === 'reset' && (
+            <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <Link to={`/reset-password/${devInfo.token}`} className="font-bold underline">
+                Open reset password page →
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     );

@@ -17,75 +17,110 @@ function hashToken(rawToken) {
 }
 
 export const register = asyncHandler(async (req, res) => {
-  const { fullName, email, password } = req.body;
+  const { fullName, email, phone, password } = req.body;
 
   if (!fullName || !fullName.trim()) {
     throw new AppError('Full name is required.', 400);
-  }
-  if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
-    throw new AppError('Please provide a valid email address.', 400);
   }
   if (!password || password.length < 6) {
     throw new AppError('Password must be at least 6 characters.', 400);
   }
 
-  const normalizedEmail = email.trim().toLowerCase();
-  const existing = await User.findOne({ email: normalizedEmail });
-  if (existing) {
-    throw new AppError('An account with this email already exists.', 409);
+  const normalizedEmail = email ? String(email).trim().toLowerCase() : '';
+  const normalizedPhone = phone ? normalizeIndianPhone(phone) : null;
+
+  if (!normalizedEmail && !phone) {
+    throw new AppError('Please provide an email address or a 10-digit phone number.', 400);
+  }
+  if (normalizedEmail && !/^\S+@\S+\.\S+$/.test(normalizedEmail)) {
+    throw new AppError('Please provide a valid email address.', 400);
+  }
+  if (phone && !normalizedPhone) {
+    throw new AppError('Please provide a valid 10-digit Indian mobile number.', 400);
+  }
+
+  if (normalizedEmail) {
+    const existingEmail = await User.findOne({ email: normalizedEmail });
+    if (existingEmail) {
+      throw new AppError('An account with this email already exists.', 409);
+    }
+  }
+  if (normalizedPhone) {
+    const existingPhone = await User.findOne({ phone: normalizedPhone });
+    if (existingPhone) {
+      throw new AppError('An account with this phone number already exists.', 409);
+    }
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
-  const rawVerifyToken = crypto.randomBytes(24).toString('hex');
+  const rawVerifyToken = normalizedEmail ? crypto.randomBytes(24).toString('hex') : '';
 
   const user = await User.create({
     fullName: fullName.trim(),
-    email: normalizedEmail,
+    ...(normalizedEmail ? { email: normalizedEmail } : {}),
+    ...(normalizedPhone ? { phone: normalizedPhone } : {}),
     passwordHash,
-    emailVerifyToken: hashToken(rawVerifyToken),
-    emailVerifyExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    ...(rawVerifyToken
+      ? {
+          emailVerifyToken: hashToken(rawVerifyToken),
+          emailVerifyExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        }
+      : {}),
     isEmailVerified: false,
     onboardingCompleted: false,
   });
 
-  const verifyUrl = `${env.clientUrl}/verify-email/${rawVerifyToken}`;
-  await sendEmail({
-    to: normalizedEmail,
-    subject: 'Verify your ROOMIXA email',
-    text: `Welcome to ROOMIXA! Verify your email by opening: ${verifyUrl}`,
-    html: `<p>Welcome to <strong>ROOMIXA</strong>!</p><p><a href="${verifyUrl}">Click here to verify your email</a></p>`,
-  });
+  if (normalizedEmail && rawVerifyToken) {
+    const verifyUrl = `${env.clientUrl}/verify-email/${rawVerifyToken}`;
+    await sendEmail({
+      to: normalizedEmail,
+      subject: 'Verify your ROOMIXA email',
+      text: `Welcome to ROOMIXA! Verify your email by opening: ${verifyUrl}`,
+      html: `<p>Welcome to <strong>ROOMIXA</strong>!</p><p><a href="${verifyUrl}">Click here to verify your email</a></p>`,
+    });
+  }
 
   const token = signToken(user);
-  const selfUser = await User.findById(user._id).select('+email +savedProfiles +blockedUsers');
+  const selfUser = await User.findById(user._id).select('+email +phone +savedProfiles +blockedUsers');
 
   res.status(201).json({
     success: true,
     token,
     user: sanitizeSelfUser(selfUser),
-    ...(env.nodeEnv !== 'production' ? { devVerificationToken: rawVerifyToken } : {}),
+    ...(rawVerifyToken && env.nodeEnv !== 'production' ? { devVerificationToken: rawVerifyToken } : {}),
   });
 });
 
 export const login = asyncHandler(async (req, res) => {
-  const { email, password } = req.body;
+  const { identifier, email, phone, password } = req.body;
+  const rawIdentifier = String(identifier || email || phone || '').trim();
 
-  if (!email || !password) {
-    throw new AppError('Email and password are required.', 400);
+  if (!rawIdentifier || !password) {
+    throw new AppError('Phone number / email and password are required.', 400);
   }
 
-  const normalizedEmail = email.trim().toLowerCase();
-  const user = await User.findOne({ email: normalizedEmail }).select(
-    '+email +passwordHash +savedProfiles +blockedUsers +verificationNote'
+  let query;
+  if (rawIdentifier.includes('@')) {
+    query = { email: rawIdentifier.toLowerCase() };
+  } else {
+    const normalizedPhone = normalizeIndianPhone(rawIdentifier);
+    if (!normalizedPhone) {
+      throw new AppError('Enter a valid 10-digit mobile number or email address.', 400);
+    }
+    query = { phone: normalizedPhone };
+  }
+
+  const user = await User.findOne(query).select(
+    '+email +phone +passwordHash +savedProfiles +blockedUsers +verificationNote'
   );
 
   if (!user || !user.passwordHash) {
-    throw new AppError('Invalid email or password.', 401);
+    throw new AppError('Invalid credentials.', 401);
   }
 
   const isMatch = await bcrypt.compare(password, user.passwordHash);
   if (!isMatch) {
-    throw new AppError('Invalid email or password.', 401);
+    throw new AppError('Invalid credentials.', 401);
   }
 
   if (user.accountStatus === 'suspended') {
