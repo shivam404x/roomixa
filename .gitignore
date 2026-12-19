@@ -13,6 +13,14 @@ frontend/.env
 dist/
 frontend/dist/
 build/
+frontend/android/.gradle/
+frontend/android/build/
+frontend/android/app/build/
+frontend/android/capacitor-cordova-android-plugins/build/
+*.apk
+*.aab
+*.keystore
+*.jks
 
 # Uploaded local media & logs
 backend/uploads/*

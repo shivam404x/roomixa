@@ -17,10 +17,12 @@ import {
   Settings,
   UserCheck,
   LayoutDashboard,
+  Download,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { alertApi, resolveMediaUrl } from '../../services/api';
+import { DownloadAppModal } from '../common/DownloadAppModal';
 
 const PRIMARY_NAV = [
   { to: '/roommates', label: 'Roommates', icon: Users },
@@ -35,6 +37,7 @@ export function Navbar() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadNotifs, setUnreadNotifs] = useState(0);
+  const [appModalOpen, setAppModalOpen] = useState(false);
   const navigate = useNavigate();
 
   const loadNotifications = () => {
@@ -167,6 +170,16 @@ export function Navbar() {
 
         {/* Right Utility Actions */}
         <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setAppModalOpen(true)}
+            className="hidden items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700 transition hover:bg-brand-100 sm:inline-flex dark:border-brand-800 dark:bg-brand-950/60 dark:text-brand-300"
+            title="Download ROOMIXA Android App (APK)"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Get App (APK)</span>
+          </button>
+
           <Link
             to="/saved"
             className="hidden rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 hover:text-brand-600 sm:inline-flex dark:border-slate-800 dark:text-slate-300"
@@ -441,9 +454,21 @@ export function Navbar() {
                 </NavLink>
               </>
             )}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                setAppModalOpen(true);
+              }}
+              className="mt-1 flex items-center gap-2.5 rounded-xl bg-brand-50 px-3 py-2.5 text-left text-sm font-bold text-brand-700 dark:bg-brand-950/60 dark:text-brand-300"
+            >
+              <Download className="h-4 w-4" /> Download App (APK)
+            </button>
           </div>
         </div>
       )}
+
+      <DownloadAppModal open={appModalOpen} onClose={() => setAppModalOpen(false)} />
     </header>
   );
 }

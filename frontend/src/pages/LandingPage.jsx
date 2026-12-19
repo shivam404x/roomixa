@@ -10,12 +10,15 @@ import {
   MapPin,
   GraduationCap,
   Building,
+  Download,
+  Smartphone,
 } from 'lucide-react';
 import { propertyApi, matchApi } from '../services/api';
 import { PropertyCard } from '../components/flats/PropertyCard';
 import { FlatmateCard } from '../components/flatmates/FlatmateCard';
 import { FreeBadge } from '../components/common/Badge';
 import { CityCombobox } from '../components/common/CityCombobox';
+import { APK_DOWNLOAD_URL, DownloadAppModal } from '../components/common/DownloadAppModal';
 
 export function LandingPage() {
   const navigate = useNavigate();
@@ -24,6 +27,7 @@ export function LandingPage() {
   const [query, setQuery] = useState('');
   const [roomTransfers, setRoomTransfers] = useState([]);
   const [roommates, setRoommates] = useState([]);
+  const [appModalOpen, setAppModalOpen] = useState(false);
 
   useEffect(() => {
     propertyApi
@@ -303,9 +307,54 @@ export function LandingPage() {
             >
               Find Roommates
             </Link>
+            <button
+              type="button"
+              onClick={() => setAppModalOpen(true)}
+              className="inline-flex items-center gap-2 rounded-2xl border border-emerald-200/40 bg-emerald-950/30 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-950/50"
+            >
+              <Smartphone className="h-4 w-4" /> Get App (.apk)
+            </button>
           </div>
         </div>
       </section>
+
+      {/* Android App Download Strip */}
+      <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
+        <div className="flex flex-col items-start justify-between gap-4 rounded-3xl border border-brand-200 bg-brand-50/70 p-6 sm:flex-row sm:items-center dark:border-brand-800 dark:bg-brand-950/30">
+          <div className="flex items-start gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-sm">
+              <Smartphone className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                Use ROOMIXA as an Android App (.apk)
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+                Download ROOMIXA Android APK or install directly on your home screen — instant room alerts &amp; chat.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            <a
+              href={APK_DOWNLOAD_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-brand-700"
+            >
+              <Download className="h-3.5 w-3.5" /> Download APK
+            </a>
+            <button
+              type="button"
+              onClick={() => setAppModalOpen(true)}
+              className="rounded-xl border border-brand-300 bg-white px-4 py-2.5 text-xs font-bold text-brand-700 hover:bg-brand-50 dark:border-brand-700 dark:bg-slate-900 dark:text-brand-300"
+            >
+              Install Guide &amp; Options
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <DownloadAppModal open={appModalOpen} onClose={() => setAppModalOpen(false)} />
     </div>
   );
 }

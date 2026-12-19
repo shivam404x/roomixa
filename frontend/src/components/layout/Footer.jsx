@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Home, ShieldCheck, GraduationCap } from 'lucide-react';
+import { Home, ShieldCheck, GraduationCap, Smartphone } from 'lucide-react';
+import { DownloadAppModal } from '../common/DownloadAppModal';
 
 export function Footer() {
+  const [appModalOpen, setAppModalOpen] = useState(false);
   return (
     <footer className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -27,6 +30,13 @@ export function Footer() {
               <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 dark:bg-brand-950/60 dark:text-brand-300">
                 <GraduationCap className="h-3.5 w-3.5" /> Student Verified
               </span>
+              <button
+                type="button"
+                onClick={() => setAppModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-3.5 py-1 text-xs font-bold text-white shadow-sm transition hover:bg-brand-700"
+              >
+                <Smartphone className="h-3.5 w-3.5" /> Download App (APK)
+              </button>
             </div>
           </div>
 
@@ -92,6 +102,7 @@ export function Footer() {
           <p>Final room transfers are subject to property owner approval • Zero brokerage</p>
         </div>
       </div>
+      <DownloadAppModal open={appModalOpen} onClose={() => setAppModalOpen(false)} />
     </footer>
   );
 }

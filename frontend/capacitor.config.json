@@ -1,0 +1,18 @@
+{
+  "appId": "in.roomixa.app",
+  "appName": "ROOMIXA",
+  "webDir": "dist",
+  "server": {
+    "url": "https://roomixa-web.vercel.app",
+    "cleartext": false,
+    "allowNavigation": [
+      "roomixa-web.vercel.app",
+      "*.vercel.app",
+      "roomixa-2.onrender.com"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#059669"
+  }
+}
