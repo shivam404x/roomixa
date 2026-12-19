@@ -14,8 +14,16 @@ import {
   MoreVertical,
   Search,
   X,
+  ChevronRight,
+  Check,
 } from 'lucide-react';
-import { messageApi, propertyApi, userApi, resolveMediaUrl } from '../services/api';
+import {
+  messageApi,
+  propertyApi,
+  userApi,
+  connectionApi,
+  resolveMediaUrl,
+} from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { useToast } from '../context/ToastContext';
@@ -34,6 +42,8 @@ export function MessagesPage() {
   const [conversations, setConversations] = useState([]);
   const [activeConv, setActiveConv] = useState(null);
   const [chatSearch, setChatSearch] = useState('');
+  const [appTab, setAppTab] = useState('messages'); // 'messages' | 'requests'
+  const [requestsData, setRequestsData] = useState({ incoming: [], accepted: [], outgoing: [] });
   const [appActionsOpen, setAppActionsOpen] = useState(false);
   const [appMenuOpen, setAppMenuOpen] = useState(false);
   const [messages, setMessages] = useState([]);
@@ -79,9 +89,23 @@ export function MessagesPage() {
     }
   };
 
+  const loadRequests = async () => {
+    try {
+      const { data } = await connectionApi.list();
+      setRequestsData({
+        incoming: data.incoming || [],
+        accepted: data.accepted || [],
+        outgoing: data.outgoing || [],
+      });
+    } catch {
+      // handled silently
+    }
+  };
+
   useEffect(() => {
     loadConversations();
-  }, [searchParams.get('c')]);
+    if (isApp) loadRequests();
+  }, [searchParams.get('c'), isApp]);
 
   useEffect(() => {
     if (!activeConv) return;
@@ -289,83 +313,218 @@ export function MessagesPage() {
     if (searchParams.get('c')) setSearchParams({});
   };
 
+  const formatRelativeShort = (dateValue) => {
+    if (!dateValue) return '';
+    const diffMins = Math.max(1, Math.floor((Date.now() - new Date(dateValue).getTime()) / 60000));
+    if (diffMins < 60) return `${diffMins}m`;
+    const diffHrs = Math.floor(diffMins / 60);
+    if (diffHrs < 24) return `${diffHrs}h`;
+    const diffDays = Math.floor(diffHrs / 24);
+    return `${diffDays}d`;
+  };
+
+  const handleRequestAction = async (connId, action) => {
+    try {
+      const res = await connectionApi.respond(connId, action);
+      toast.success(res.data?.message || (action === 'accept' ? 'Accepted!' : 'Ignored'));
+      await Promise.all([refreshMe(), loadRequests(), loadConversations()]);
+      if (action === 'accept' && res.data?.conversationId) {
+        setAppTab('messages');
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Action failed.');
+    }
+  };
+
   if (isApp) {
+    const requestCount = requestsData.incoming.length;
+
     return (
       <div className="mx-auto max-w-2xl">
-        {/* Simple App Chat List Screen */}
+        {/* Screen 4: Chat List + Requests Tabs */}
         {!activeConv ? (
-          <div className="px-4 pt-3">
-            <div className="relative mb-3">
-              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                value={chatSearch}
-                onChange={(e) => setChatSearch(e.target.value)}
-                placeholder="Search chats..."
-                className="w-full rounded-2xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm focus:border-brand-600 focus:outline-none dark:border-slate-800 dark:bg-slate-900"
-              />
+          <div>
+            {/* 2 Underline Tabs: Messages | Requests */}
+            <div className="grid grid-cols-2 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+              <button
+                type="button"
+                onClick={() => setAppTab('messages')}
+                className={`border-b-2 py-3 text-sm font-bold transition ${
+                  appTab === 'messages'
+                    ? 'border-[#0D9458] text-[#0D9458] dark:text-emerald-400'
+                    : 'border-transparent text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                Messages
+              </button>
+              <button
+                type="button"
+                onClick={() => setAppTab('requests')}
+                className={`flex items-center justify-center gap-1.5 border-b-2 py-3 text-sm font-bold transition ${
+                  appTab === 'requests'
+                    ? 'border-[#0D9458] text-[#0D9458] dark:text-emerald-400'
+                    : 'border-transparent text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                <span>Requests</span>
+                {requestCount > 0 && (
+                  <span className="flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-extrabold text-white">
+                    {requestCount}
+                  </span>
+                )}
+              </button>
             </div>
 
-            {filteredConversations.length === 0 ? (
-              <div className="mt-10 flex flex-col items-center justify-center rounded-3xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-                <MessageSquare className="h-10 w-10 text-slate-300" />
-                <p className="mt-3 text-sm font-extrabold text-slate-800 dark:text-white">
-                  No chats yet
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  Open any roommate or room transfer and tap Chat.
-                </p>
-                <Link
-                  to="/roommates"
-                  className="mt-4 rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white"
-                >
-                  Browse Roommates
-                </Link>
+            {appTab === 'messages' ? (
+              <div className="px-4 pt-3">
+                {filteredConversations.length === 0 ? (
+                  <div className="mt-8 flex flex-col items-center justify-center rounded-2xl border border-slate-100 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                    <MessageSquare className="h-9 w-9 text-slate-300" />
+                    <p className="mt-2.5 text-sm font-extrabold text-slate-800 dark:text-white">
+                      No messages yet
+                    </p>
+                    <Link
+                      to="/roommates"
+                      className="mt-4 rounded-full bg-[#0D9458] px-5 py-2 text-xs font-bold text-white"
+                    >
+                      Find Roommates
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)] dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+                    {filteredConversations.map((conv) => {
+                      const isOnline = onlineUsers.includes(conv.otherUser?._id);
+                      const timeText = formatRelativeShort(
+                        conv.lastMessage?.createdAt || conv.updatedAt
+                      );
+                      return (
+                        <button
+                          key={conv._id}
+                          type="button"
+                          onClick={() => setActiveConv(conv)}
+                          className="flex w-full items-center gap-3 px-3.5 py-3 text-left transition active:bg-slate-50 dark:active:bg-slate-800/60"
+                        >
+                          <div className="relative shrink-0">
+                            <img
+                              src={
+                                resolveMediaUrl(conv.otherUser?.avatar) ||
+                                `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                                  conv.otherUser?.fullName || 'U'
+                                )}&background=0D9458&color=fff`
+                              }
+                              alt={conv.otherUser?.fullName}
+                              onError={(e) => {
+                                e.currentTarget.onerror = null;
+                                e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                                  conv.otherUser?.fullName || 'U'
+                                )}&background=0D9458&color=fff`;
+                              }}
+                              className="h-12 w-12 rounded-full object-cover"
+                            />
+                            {isOnline && (
+                              <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-[#0D9458] dark:border-slate-900" />
+                            )}
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
+                              {conv.otherUser?.fullName}
+                            </p>
+                            <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                              {conv.lastMessage?.text || 'Start chatting...'}
+                            </p>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-2">
+                            <div className="flex flex-col items-end gap-1">
+                              {timeText && (
+                                <span className="text-[11px] font-medium text-slate-400">
+                                  {timeText}
+                                </span>
+                              )}
+                              {conv.unreadCount > 0 && (
+                                <span className="flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#0D9458] px-1 text-[10px] font-extrabold text-white">
+                                  {conv.unreadCount}
+                                </span>
+                              )}
+                            </div>
+                            <ChevronRight className="h-4 w-4 text-slate-300" />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             ) : (
-              <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:divide-slate-800/80 dark:border-slate-800 dark:bg-slate-900">
-                {filteredConversations.map((conv) => {
-                  const isOnline = onlineUsers.includes(conv.otherUser?._id);
-                  return (
-                    <button
-                      key={conv._id}
-                      type="button"
-                      onClick={() => setActiveConv(conv)}
-                      className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-slate-50 dark:active:bg-slate-800/60"
+              /* Requests Tab */
+              <div className="space-y-2.5 px-4 pt-3">
+                {requestsData.incoming.length === 0 ? (
+                  <div className="mt-8 rounded-2xl border border-slate-100 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                    <p className="text-sm font-bold text-slate-800 dark:text-white">
+                      No pending requests
+                    </p>
+                    <Link
+                      to="/connections"
+                      className="mt-3 inline-block text-xs font-bold text-[#0D9458]"
                     >
-                      <div className="relative shrink-0">
-                        <img
-                          src={
-                            resolveMediaUrl(conv.otherUser?.avatar) ||
-                            `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                              conv.otherUser?.fullName || 'U'
-                            )}&background=059669&color=fff`
-                          }
-                          alt={conv.otherUser?.fullName}
-                          className="h-12 w-12 rounded-full object-cover"
-                        />
-                        {isOnline && (
-                          <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500 dark:border-slate-900" />
-                        )}
-                      </div>
+                      View all connections →
+                    </Link>
+                  </div>
+                ) : (
+                  requestsData.incoming.map((conn) => {
+                    const person = conn.requester || conn.otherUser;
+                    return (
+                      <div
+                        key={conn._id}
+                        className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                      >
+                        <Link
+                          to={`/roommates/${person?._id}`}
+                          className="flex min-w-0 items-center gap-3"
+                        >
+                          <img
+                            src={
+                              resolveMediaUrl(person?.avatar) ||
+                              `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                                person?.fullName || 'U'
+                              )}&background=0D9458&color=fff`
+                            }
+                            alt={person?.fullName}
+                            className="h-11 w-11 shrink-0 rounded-full object-cover"
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
+                              {person?.fullName}
+                            </p>
+                            <p className="truncate text-xs text-slate-500">
+                              {person?.city || 'Wants to connect'}
+                            </p>
+                          </div>
+                        </Link>
 
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
-                            {conv.otherUser?.fullName}
-                          </p>
-                          {conv.unreadCount > 0 && (
-                            <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-brand-600 px-1.5 text-[10px] font-bold text-white">
-                              {conv.unreadCount}
-                            </span>
-                          )}
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleRequestAction(conn._id, 'accept')}
+                            aria-label="Accept request"
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0D9458] text-white shadow-sm"
+                          >
+                            <Check className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRequestAction(conn._id, 'reject')}
+                            aria-label="Decline request"
+                            className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-800"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
-                          {conv.lastMessage?.text || 'Tap to start chatting'}
-                        </p>
                       </div>
-                    </button>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
             )}
           </div>

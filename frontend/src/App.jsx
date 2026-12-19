@@ -23,6 +23,7 @@ import { SavedProfilesPage } from './pages/SavedProfilesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { SocietyPage } from './pages/SocietyPage';
+import { NearbyTransfersPage } from './pages/NearbyTransfersPage';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
@@ -125,6 +126,14 @@ function AppRoutes() {
         element={
           <AppShell>
             <RoomTransferPage />
+          </AppShell>
+        }
+      />
+      <Route
+        path="/nearby-transfers"
+        element={
+          <AppShell>
+            <NearbyTransfersPage />
           </AppShell>
         }
       />

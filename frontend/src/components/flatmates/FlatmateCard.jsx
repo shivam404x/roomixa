@@ -129,10 +129,16 @@ export function FlatmateCard({
             <img
               src={
                 resolveMediaUrl(profile.avatar) ||
-                `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.fullName)}&background=059669&color=fff`
+                `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.fullName)}&background=0D9458&color=fff`
               }
               alt={profile.fullName}
-              className="h-24 w-24 rounded-xl object-cover bg-slate-100 ring-1 ring-slate-200 dark:ring-slate-700"
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                  profile.fullName || 'U'
+                )}&background=0D9458&color=fff`;
+              }}
+              className="h-24 w-24 rounded-xl bg-slate-100 object-cover ring-1 ring-slate-200 dark:ring-slate-700"
             />
           </Link>
 

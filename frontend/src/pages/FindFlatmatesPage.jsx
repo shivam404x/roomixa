@@ -29,6 +29,7 @@ import { CityCombobox } from '../components/common/CityCombobox';
 import { SavedSearchPanel } from '../components/common/SavedSearchPanel';
 import { Modal } from '../components/common/Modal';
 import { LocationSelector } from '../components/common/LocationSelector';
+import { AppFiltersSheet } from '../components/common/AppFiltersSheet';
 import { useDebounce } from '../hooks/useDebounce';
 import { useAppMode } from '../utils/appMode';
 
@@ -51,6 +52,7 @@ export function FindFlatmatesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const isApp = useAppMode();
   const [showFilters, setShowFilters] = useState(() => !isApp);
+  const [appFiltersOpen, setAppFiltersOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [flatmates, setFlatmates] = useState([]);
   const [total, setTotal] = useState(0);
@@ -444,7 +446,128 @@ export function FindFlatmatesPage() {
   const localities = filters.city !== 'All' ? getLocalitiesForCity(filters.city) : [];
 
   return (
-    <div className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${isApp ? 'py-4' : 'py-8'}`}>
+    <div className={`mx-auto px-4 sm:px-6 lg:px-8 ${isApp ? 'max-w-2xl pb-6 pt-2' : 'max-w-7xl py-8'}`}>
+      {isApp ? (
+        <div className="mb-4 space-y-3">
+          {/* Compact App Search + Green Filters Button */}
+          <div className="flex items-center gap-2">
+            <div className="flex flex-1 items-center gap-2 rounded-2xl border border-slate-200/80 bg-white px-3.5 py-2.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <Search className="h-4 w-4 shrink-0 text-slate-400" />
+              <input
+                value={filters.q}
+                onChange={(e) => updateFilter('q', e.target.value)}
+                placeholder="Search roommate, society, college..."
+                className="w-full bg-transparent text-sm font-medium focus:outline-none"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setAppFiltersOpen(true)}
+              aria-label="Open filters"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#0D9458] text-white shadow-sm"
+            >
+              <SlidersHorizontal className="h-5 w-5" />
+            </button>
+          </div>
+
+          {/* City + Society Quick Chips */}
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
+            {['All', 'Delhi NCR', 'Gurugram', 'Noida', 'Bengaluru'].map((c) => {
+              const active = filters.city === c;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => updateFilter('city', c)}
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                    active
+                      ? 'bg-[#0D9458] text-white shadow-sm'
+                      : 'border border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+                  }`}
+                >
+                  {c === 'All' ? 'All Cities' : c}
+                </button>
+              );
+            })}
+          </div>
+
+          {directorySocieties.length > 0 && (
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              <button
+                type="button"
+                onClick={handleExploreAllSocieties}
+                className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                  !filters.societyName
+                    ? 'bg-[#E8F7EF] text-[#0D9458]'
+                    : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+                }`}
+              >
+                All Societies
+              </button>
+              {directorySocieties.slice(0, 12).map((soc) => {
+                const isSelected =
+                  filters.societyName &&
+                  filters.societyName.toLowerCase() === soc.societyName.toLowerCase();
+                return (
+                  <button
+                    key={soc.societyKey || soc.societyName}
+                    type="button"
+                    onClick={() => handleSelectSocietyCard(soc)}
+                    className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                      isSelected
+                        ? 'bg-[#0D9458] text-white'
+                        : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+                    }`}
+                  >
+                    {soc.societyName}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Compact Post / Manage My Need Row */}
+          <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#E8F7EF] px-3.5 py-2.5 dark:bg-emerald-950/50">
+            <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+              {user?.onboardingCompleted ? 'Your roommate post is live' : 'Need a roommate?'}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={openPostNeedModal}
+                className="inline-flex items-center gap-1 rounded-full bg-[#0D9458] px-3 py-1 text-[11px] font-bold text-white"
+              >
+                <PlusCircle className="h-3 w-3" />
+                {user?.onboardingCompleted ? 'Edit' : 'Post Need'}
+              </button>
+              {user?.onboardingCompleted && (
+                <button
+                  type="button"
+                  onClick={handleDeleteMyPost}
+                  className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-rose-600 shadow-sm dark:bg-slate-900"
+                >
+                  <Trash2 className="h-3 w-3" /> Delete
+                </button>
+              )}
+            </div>
+          </div>
+
+          <AppFiltersSheet
+            open={appFiltersOpen}
+            onClose={() => setAppFiltersOpen(false)}
+            initialFilters={{ radiusKm: filters.radiusKm, maxRent: filters.budgetMax }}
+            onReset={resetFilters}
+            onApply={(applied) =>
+              setFilters((prev) => ({
+                ...prev,
+                radiusKm: applied.radiusKm ?? prev.radiusKm,
+                budgetMax: applied.maxRent ?? '',
+              }))
+            }
+          />
+        </div>
+      ) : (
+        <>
       {/* Header */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
@@ -822,6 +945,8 @@ export function FindFlatmatesPage() {
           </button>
         ))}
       </div>
+        </>
+      )}
 
       {filters.societyScope !== 'all' &&
         !filters.societyName &&

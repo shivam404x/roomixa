@@ -1,65 +1,71 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { Home, Users, ArrowRightLeft, MessageSquare, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export function MobileBottomNav() {
   const { user, badges } = useAuth();
+  const location = useLocation();
 
   const items = [
-    { to: '/', label: 'Home', icon: Home, end: true },
-    { to: '/roommates', label: 'Roommates', icon: Users },
-    { to: '/room-transfer', label: 'Transfer', icon: ArrowRightLeft },
+    { to: '/', label: 'Home', icon: Home, match: (p) => p === '/' },
+    { to: '/roommates', label: 'Roommates', icon: Users, match: (p) => p.startsWith('/roommates') },
+    {
+      to: '/room-transfer',
+      label: 'Transfer',
+      icon: ArrowRightLeft,
+      match: (p) => p.startsWith('/room-transfer') || p.startsWith('/nearby-transfers'),
+    },
     {
       to: '/messages',
       label: 'Chat',
       icon: MessageSquare,
       badge: badges?.unreadMessages || 0,
+      match: (p) => p.startsWith('/messages'),
     },
     {
       to: user ? '/dashboard' : '/login',
-      label: user ? 'Profile' : 'Login',
+      label: 'Profile',
       icon: User,
+      match: (p) =>
+        p.startsWith('/dashboard') ||
+        p.startsWith('/settings') ||
+        p.startsWith('/my-') ||
+        p.startsWith('/login'),
     },
   ];
 
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-100 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95"
     >
-      <div className="mx-auto grid h-16 max-w-lg grid-cols-5 items-center px-1">
+      <div className="mx-auto grid h-16 max-w-lg grid-cols-5 items-center px-2">
         {items.map((item) => {
           const Icon = item.icon;
+          const isActive = item.match(location.pathname);
           return (
             <NavLink
               key={item.to}
               to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                `relative flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-bold transition ${
-                  isActive
-                    ? 'text-brand-600 dark:text-brand-400'
-                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-                }`
-              }
+              className={`relative flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition ${
+                isActive
+                  ? 'text-[#0D9458] dark:text-emerald-400'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+              }`}
             >
-              {({ isActive }) => (
-                <>
-                  <div
-                    className={`relative flex h-8 w-12 items-center justify-center rounded-2xl transition ${
-                      isActive ? 'bg-brand-50 dark:bg-brand-950/70' : ''
-                    }`}
-                  >
-                    <Icon className="h-[18px] w-[18px]" strokeWidth={isActive ? 2.4 : 2} />
-                    {item.badge > 0 && (
-                      <span className="absolute right-1.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-brand-600 px-1 text-[9px] font-extrabold text-white ring-2 ring-white dark:ring-slate-950">
-                        {item.badge > 9 ? '9+' : item.badge}
-                      </span>
-                    )}
-                  </div>
-                  <span className="leading-none">{item.label}</span>
-                </>
-              )}
+              <div
+                className={`relative flex flex-col items-center justify-center rounded-2xl px-3.5 py-1.5 transition ${
+                  isActive ? 'bg-[#E8F7EF] dark:bg-emerald-950/60' : ''
+                }`}
+              >
+                <Icon className="h-[19px] w-[19px]" strokeWidth={isActive ? 2.3 : 1.9} />
+                {item.badge > 0 && (
+                  <span className="absolute right-2 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#0D9458] px-1 text-[9px] font-extrabold text-white ring-2 ring-white dark:ring-slate-950">
+                    {item.badge > 9 ? '9+' : item.badge}
+                  </span>
+                )}
+              </div>
+              <span className="leading-none">{item.label}</span>
             </NavLink>
           );
         })}

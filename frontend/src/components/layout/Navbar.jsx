@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Home,
   Users,
   ArrowRightLeft,
   ArrowLeft,
@@ -83,10 +84,18 @@ export function Navbar() {
     navigate('/');
   };
 
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  const getInitials = (fullName = '') => {
+    const parts = String(fullName).trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return 'RM';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  };
+
   const appRootPaths = new Set([
     '/',
     '/roommates',
-    '/room-transfer',
     '/messages',
     '/dashboard',
     '/login',
@@ -96,10 +105,11 @@ export function Navbar() {
   const getAppScreenTitle = (pathname) => {
     if (pathname.startsWith('/roommates/')) return 'Roommate Profile';
     if (pathname.startsWith('/flats/')) return 'Room Details';
-    if (pathname.startsWith('/societies')) return 'Society Directory';
-    if (pathname.startsWith('/connections')) return 'Connections';
+    if (pathname.startsWith('/societies')) return 'Societies';
+    if (pathname.startsWith('/connections')) return 'Requests';
     if (pathname.startsWith('/saved')) return 'Saved';
-    if (pathname.startsWith('/my-')) return 'My Posts';
+    if (pathname.startsWith('/my-')) return 'My Room Transfers';
+    if (pathname.startsWith('/nearby-transfers')) return 'Nearby Room Transfers';
     if (pathname.startsWith('/settings')) return 'Settings';
     if (pathname.startsWith('/roommates')) return 'Roommates';
     if (pathname.startsWith('/room-transfer')) return 'Room Transfer';
@@ -112,36 +122,34 @@ export function Navbar() {
 
   if (isApp) {
     const showBack = !appRootPaths.has(location.pathname);
+    const hasCustomAvatar = Boolean(user?.avatar) && !avatarFailed;
+
     return (
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95">
+      <header className="sticky top-0 z-40 bg-[#F7F9FA]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md dark:bg-slate-950/95">
         <div className="mx-auto flex h-14 max-w-2xl items-center justify-between gap-2 px-4">
           {showBack ? (
             <button
               type="button"
               onClick={() => navigate(-1)}
-              className="inline-flex items-center gap-2 rounded-xl py-1 pr-2 text-slate-800 dark:text-white"
+              className="inline-flex items-center gap-2.5 py-1 pr-2 text-slate-900 dark:text-white"
             >
               <ArrowLeft className="h-5 w-5" />
-              <span className="text-base font-extrabold tracking-tight">
+              <span className="text-lg font-extrabold tracking-tight">
                 {getAppScreenTitle(location.pathname)}
               </span>
             </button>
           ) : (
-            <Link to="/" className="flex items-center gap-2">
-              <img src="/icon-192.png" alt="ROOMIXA" className="h-8 w-8 rounded-xl shadow-sm" />
-              <span className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
-                {location.pathname === '/' ? (
-                  <>
-                    ROOM<span className="text-brand-600">IXA</span>
-                  </>
-                ) : (
-                  getAppScreenTitle(location.pathname)
-                )}
+            <Link to="/" className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0D9458] text-white shadow-sm">
+                <Home className="h-4.5 w-4.5" strokeWidth={2.4} />
+              </span>
+              <span className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+                {getAppScreenTitle(location.pathname)}
               </span>
             </Link>
           )}
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
             {user && (
               <div className="relative">
                 <button
@@ -150,14 +158,12 @@ export function Navbar() {
                     setNotifOpen((v) => !v);
                     if (!notifOpen) loadNotifications();
                   }}
-                  className="relative rounded-xl p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                  className="relative rounded-full p-2 text-slate-700 hover:bg-slate-200/60 dark:text-slate-200 dark:hover:bg-slate-800"
                   aria-label="Notifications"
                 >
-                  <Bell className="h-4.5 w-4.5" />
+                  <Bell className="h-5 w-5" strokeWidth={1.9} />
                   {unreadNotifs > 0 && (
-                    <span className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-brand-600 px-1 text-[9px] font-bold text-white">
-                      {unreadNotifs}
-                    </span>
+                    <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-[#F7F9FA]" />
                   )}
                 </button>
                 {notifOpen && (
@@ -170,7 +176,7 @@ export function Navbar() {
                         <button
                           type="button"
                           onClick={handleMarkAllRead}
-                          className="text-[11px] font-bold text-brand-600"
+                          className="text-[11px] font-bold text-[#0D9458]"
                         >
                           Mark read
                         </button>
@@ -201,30 +207,37 @@ export function Navbar() {
             <button
               type="button"
               onClick={toggleTheme}
-              className="rounded-xl p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="rounded-full p-2 text-slate-700 hover:bg-slate-200/60 dark:text-slate-200 dark:hover:bg-slate-800"
               aria-label="Toggle theme"
             >
-              {theme === 'dark' ? <Sun className="h-4.5 w-4.5" /> : <Moon className="h-4.5 w-4.5" />}
+              {theme === 'dark' ? (
+                <Sun className="h-5 w-5" strokeWidth={1.9} />
+              ) : (
+                <Moon className="h-5 w-5" strokeWidth={1.9} />
+              )}
             </button>
 
             {user ? (
               <Link
                 to="/dashboard"
-                className="ml-0.5 rounded-full border border-slate-200 p-0.5 dark:border-slate-700"
+                className="ml-1 flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#0D9458] text-xs font-extrabold text-white shadow-sm"
+                title={user.fullName}
               >
-                <img
-                  src={
-                    resolveMediaUrl(user.avatar) ||
-                    `https://ui-avatars.com/api/?name=${encodeURIComponent(user.fullName)}&background=059669&color=fff`
-                  }
-                  alt={user.fullName}
-                  className="h-7 w-7 rounded-full object-cover"
-                />
+                {hasCustomAvatar ? (
+                  <img
+                    src={resolveMediaUrl(user.avatar)}
+                    alt={user.fullName}
+                    onError={() => setAvatarFailed(true)}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span>{getInitials(user.fullName)}</span>
+                )}
               </Link>
             ) : (
               <Link
                 to="/login"
-                className="rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-bold text-white"
+                className="ml-1 rounded-full bg-[#0D9458] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm"
               >
                 Login
               </Link>

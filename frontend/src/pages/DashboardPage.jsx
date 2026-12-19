@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Users,
   MessageSquare,
@@ -9,17 +9,24 @@ import {
   AlertCircle,
   CheckCircle2,
   Building,
+  Building2,
   MapPin,
   LocateFixed,
   Loader2,
   Plus,
   Clock,
   ShieldCheck,
+  BadgeCheck,
+  ChevronRight,
+  Settings,
+  HelpCircle,
+  LogOut,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLocationContext } from '../context/LocationContext';
 import { useToast } from '../context/ToastContext';
-import { matchApi, societyApi } from '../services/api';
+import { matchApi, propertyApi, resolveMediaUrl, societyApi } from '../services/api';
+import { useAppMode } from '../utils/appMode';
 import { INDIAN_STATES, getLocalitiesForCity } from '../data/indianCities';
 import { FlatmateCard } from '../components/flatmates/FlatmateCard';
 import { PropertyCard } from '../components/flats/PropertyCard';
@@ -30,7 +37,12 @@ import { CityCombobox } from '../components/common/CityCombobox';
 const RADIUS_OPTIONS = [1, 3, 5, 10, 20];
 
 export function DashboardPage() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const isApp = useAppMode();
+  const [myTransfersCount, setMyTransfersCount] = useState(0);
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const {
     coords,
     detectedLocation,
@@ -77,7 +89,13 @@ export function DashboardPage() {
 
   useEffect(() => {
     loadDashboard();
-  }, [loadDashboard]);
+    if (isApp) {
+      propertyApi
+        .mine()
+        .then((res) => setMyTransfersCount((res.data.properties || []).length))
+        .catch(() => {});
+    }
+  }, [loadDashboard, isApp]);
 
   const handleRefreshGps = async () => {
     const res = await refreshLocation();
@@ -154,6 +172,147 @@ export function DashboardPage() {
       : [user?.sector || user?.locality, user?.city].filter(Boolean).join(', ') || 'Location not set';
 
   const modalLocalities = getLocalitiesForCity(societyForm.city);
+
+  if (isApp) {
+    const myPostsCount = myTransfersCount + (user?.onboardingCompleted ? 1 : 0);
+    const subtitleParts = [
+      user?.professionStatus,
+      user?.organization || user?.college || user?.company || user?.city,
+    ]
+      .filter(Boolean)
+      .join(' • ');
+
+    const initials = String(user?.fullName || 'U')
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((s) => s[0]?.toUpperCase() || '')
+      .join('');
+
+    const menuItems = [
+      { label: 'My Room Transfers', icon: ArrowRightLeft, to: '/my-transfers' },
+      { label: 'Nearby Room Transfers', icon: MapPin, to: '/nearby-transfers' },
+      { label: 'Nearby Societies', icon: Building2, to: '/roommates' },
+      { label: 'Settings', icon: Settings, to: '/settings' },
+      { label: 'Help & Support', icon: HelpCircle, onClick: () => setSupportOpen(true) },
+      {
+        label: 'Log Out',
+        icon: LogOut,
+        onClick: () => {
+          logout();
+          navigate('/');
+        },
+      },
+    ];
+
+    return (
+      <div className="mx-auto max-w-2xl space-y-4 px-4 pb-6 pt-2">
+        {/* Screen 6: Profile Header Card */}
+        <Link
+          to="/settings"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)] dark:border-slate-800 dark:bg-slate-900"
+        >
+          <div className="flex min-w-0 items-center gap-3.5">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0D9458] text-base font-extrabold text-white shadow-sm">
+              {user?.avatar && !avatarFailed ? (
+                <img
+                  src={resolveMediaUrl(user.avatar)}
+                  alt={user.fullName}
+                  onError={() => setAvatarFailed(true)}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span>{initials || 'RM'}</span>
+              )}
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <h1 className="truncate text-base font-extrabold text-slate-900 dark:text-white">
+                  {user?.fullName || 'ROOMIXA Member'}
+                </h1>
+                {user?.verificationStatus === 'verified' || user?.isStudentVerified ? (
+                  <BadgeCheck className="h-4.5 w-4.5 shrink-0 text-[#0D9458]" />
+                ) : null}
+              </div>
+              <p className="mt-0.5 truncate text-xs font-medium text-slate-500 dark:text-slate-400">
+                {subtitleParts || user?.email || user?.phone || 'Complete your profile'}
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="h-4.5 w-4.5 shrink-0 text-slate-400" />
+        </Link>
+
+        {/* My Posts Mint Strip */}
+        <Link
+          to="/my-transfers"
+          className="flex items-center justify-between rounded-2xl bg-[#E8F7EF] px-4 py-3.5 transition active:scale-[0.99] dark:bg-emerald-950/50"
+        >
+          <div className="flex items-center gap-2.5">
+            <ArrowRightLeft className="h-4.5 w-4.5 text-[#0D9458] dark:text-emerald-400" />
+            <span className="text-sm font-extrabold text-slate-900 dark:text-white">
+              My Posts
+            </span>
+          </div>
+          <span className="text-sm font-extrabold text-slate-900 dark:text-white">
+            {myPostsCount}
+          </span>
+        </Link>
+
+        {/* Grouped Menu Rows */}
+        <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)] dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+          {menuItems.map((item) => {
+            const Icon = item.icon;
+            const rowClass =
+              'flex w-full items-center justify-between px-4 py-3.5 text-left transition active:bg-slate-50 dark:active:bg-slate-800/60';
+
+            if (item.to) {
+              return (
+                <Link key={item.label} to={item.to} className={rowClass}>
+                  <span className="flex items-center gap-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
+                    <Icon className="h-4.5 w-4.5 text-[#0D9458]" strokeWidth={1.9} />
+                    {item.label}
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-slate-400" />
+                </Link>
+              );
+            }
+
+            return (
+              <button key={item.label} type="button" onClick={item.onClick} className={rowClass}>
+                <span className="flex items-center gap-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
+                  <Icon className="h-4.5 w-4.5 text-[#0D9458]" strokeWidth={1.9} />
+                  {item.label}
+                </span>
+                <ChevronRight className="h-4 w-4 text-slate-400" />
+              </button>
+            );
+          })}
+        </div>
+
+        <Modal
+          open={supportOpen}
+          onClose={() => setSupportOpen(false)}
+          title="Help & Support"
+        >
+          <div className="space-y-3 text-sm text-slate-600 dark:text-slate-300">
+            <p>
+              Need help with a room transfer, roommate post, or account? Reach out anytime:
+            </p>
+            <div className="rounded-xl bg-[#E8F7EF] p-3 text-xs font-bold text-[#0D9458]">
+              Email: support@roomixa.in
+            </div>
+            <button
+              type="button"
+              onClick={() => setSupportOpen(false)}
+              className="w-full rounded-xl bg-[#0D9458] py-2.5 text-xs font-bold text-white"
+            >
+              Close
+            </button>
+          </div>
+        </Modal>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
