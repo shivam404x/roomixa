@@ -3,7 +3,7 @@
   "appName": "ROOMIXA",
   "webDir": "dist",
   "server": {
-    "url": "https://roomixa-web.vercel.app",
+    "url": "https://roomixa-web.vercel.app/?app=1",
     "cleartext": false,
     "allowNavigation": [
       "roomixa-web.vercel.app",

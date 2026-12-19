@@ -31,6 +31,7 @@ import { Modal } from '../components/common/Modal';
 import { ImageUploader } from '../components/common/ImageUploader';
 import { LocationSelector } from '../components/common/LocationSelector';
 import { SavedSearchPanel } from '../components/common/SavedSearchPanel';
+import { useAppMode } from '../utils/appMode';
 
 export function RoomTransferPage() {
   const { user } = useAuth();
@@ -38,6 +39,7 @@ export function RoomTransferPage() {
   const toast = useToast();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const isApp = useAppMode();
 
   const [transfers, setTransfers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -219,56 +221,76 @@ export function RoomTransferPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      {/* Dedicated Student Room Transfer Hero Banner */}
-      <div className="rounded-3xl border border-brand-200 bg-gradient-to-r from-brand-50 via-white to-emerald-50 p-6 shadow-soft sm:p-8 dark:border-brand-800 dark:from-slate-900 dark:to-brand-950">
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-          <div className="max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-3 py-1 text-xs font-bold text-white">
-                <ArrowRightLeft className="h-3.5 w-3.5" /> Student Room Transfer
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-bold text-brand-700 ring-1 ring-brand-200 dark:bg-slate-800 dark:text-brand-300">
-                <ShieldCheck className="h-3.5 w-3.5" /> Zero Broker • Tenant Commission Under ₹1,500
-              </span>
-            </div>
-
-            <h1 className="mt-4 text-3xl font-extrabold text-slate-900 sm:text-4xl dark:text-white">
-              Leaving your flat or room? Pass it directly to a fellow student.
+    <div className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${isApp ? 'py-4' : 'py-8'}`}>
+      {isApp ? (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-brand-50/70 p-4 dark:border-brand-800 dark:bg-brand-950/40">
+          <div>
+            <h1 className="text-lg font-extrabold text-slate-900 dark:text-white">
+              Room Transfers
             </h1>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-              Skip brokers and avoid losing your security deposit. Incoming students get verified
-              society, block, floor, rent, deposit, and real photos directly from outgoing seniors.
+            <p className="text-[11px] font-semibold text-brand-700 dark:text-brand-300">
+              Zero Broker • Commission &le; ₹1,500
             </p>
           </div>
-
-          <div className="flex shrink-0 flex-col gap-2 sm:flex-row lg:flex-col">
-            <button
-              onClick={openPostModal}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-brand-600 px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-700"
-            >
-              <PlusCircle className="h-4 w-4" />
-              Post Room Transfer (Free)
-            </button>
-            <p className="text-center text-[11px] font-semibold text-brand-700 dark:text-brand-300">
-              100% Free • Takes 90 seconds
-            </p>
-          </div>
+          <button
+            type="button"
+            onClick={openPostModal}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2.5 text-xs font-extrabold text-white shadow-sm"
+          >
+            <PlusCircle className="h-4 w-4" />
+            Post Room
+          </button>
         </div>
+      ) : (
+        <div className="rounded-3xl border border-brand-200 bg-gradient-to-r from-brand-50 via-white to-emerald-50 p-6 shadow-soft sm:p-8 dark:border-brand-800 dark:from-slate-900 dark:to-brand-950">
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+            <div className="max-w-2xl">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-3 py-1 text-xs font-bold text-white">
+                  <ArrowRightLeft className="h-3.5 w-3.5" /> Student Room Transfer
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-bold text-brand-700 ring-1 ring-brand-200 dark:bg-slate-800 dark:text-brand-300">
+                  <ShieldCheck className="h-3.5 w-3.5" /> Zero Broker • Tenant Commission Under ₹1,500
+                </span>
+              </div>
 
-        <div className="mt-6 grid gap-3 border-t border-brand-200/60 pt-5 text-xs sm:grid-cols-3 dark:border-brand-800/60">
-          {[
-            'Society, Block & Floor details upfront',
-            'Direct WhatsApp & In-App Student Chat',
-            'Final transfer subject to property owner approval',
-          ].map((point) => (
-            <div key={point} className="flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-600" />
-              {point}
+              <h1 className="mt-4 text-3xl font-extrabold text-slate-900 sm:text-4xl dark:text-white">
+                Leaving your flat or room? Pass it directly to a fellow student.
+              </h1>
+              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+                Skip brokers and avoid losing your security deposit. Incoming students get verified
+                society, block, floor, rent, deposit, and real photos directly from outgoing seniors.
+              </p>
             </div>
-          ))}
+
+            <div className="flex shrink-0 flex-col gap-2 sm:flex-row lg:flex-col">
+              <button
+                onClick={openPostModal}
+                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-brand-600 px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-700"
+              >
+                <PlusCircle className="h-4 w-4" />
+                Post Room Transfer (Free)
+              </button>
+              <p className="text-center text-[11px] font-semibold text-brand-700 dark:text-brand-300">
+                100% Free • Takes 90 seconds
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-6 grid gap-3 border-t border-brand-200/60 pt-5 text-xs sm:grid-cols-3 dark:border-brand-800/60">
+            {[
+              'Society, Block & Floor details upfront',
+              'Direct WhatsApp & In-App Student Chat',
+              'Final transfer subject to property owner approval',
+            ].map((point) => (
+              <div key={point} className="flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-600" />
+                {point}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Filters */}
       <div className="mt-6 space-y-3">

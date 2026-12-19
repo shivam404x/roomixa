@@ -19,9 +19,12 @@ import { FlatmateCard } from '../components/flatmates/FlatmateCard';
 import { FreeBadge } from '../components/common/Badge';
 import { CityCombobox } from '../components/common/CityCombobox';
 import { APK_DOWNLOAD_URL, DownloadAppModal } from '../components/common/DownloadAppModal';
+import { MobileAppHome } from '../components/home/MobileAppHome';
+import { useAppMode } from '../utils/appMode';
 
 export function LandingPage() {
   const navigate = useNavigate();
+  const isApp = useAppMode();
   const [mode, setMode] = useState('room_transfer'); // 'roommates' | 'room_transfer'
   const [city, setCity] = useState('All');
   const [query, setQuery] = useState('');
@@ -49,6 +52,22 @@ export function LandingPage() {
     const base = mode === 'roommates' ? '/roommates' : '/room-transfer';
     navigate(qs ? `${base}?${qs}` : base);
   };
+
+  if (isApp) {
+    return (
+      <MobileAppHome
+        mode={mode}
+        setMode={setMode}
+        city={city}
+        setCity={setCity}
+        query={query}
+        setQuery={setQuery}
+        handleSearch={handleSearch}
+        roomTransfers={roomTransfers}
+        roommates={roommates}
+      />
+    );
+  }
 
   return (
     <div>

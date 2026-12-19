@@ -30,6 +30,7 @@ import { SavedSearchPanel } from '../components/common/SavedSearchPanel';
 import { Modal } from '../components/common/Modal';
 import { LocationSelector } from '../components/common/LocationSelector';
 import { useDebounce } from '../hooks/useDebounce';
+import { useAppMode } from '../utils/appMode';
 
 const SOCIETY_SCOPES = [
   { key: 'all', label: 'All Roommates' },
@@ -48,7 +49,8 @@ export function FindFlatmatesPage() {
   const toast = useToast();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [showFilters, setShowFilters] = useState(true);
+  const isApp = useAppMode();
+  const [showFilters, setShowFilters] = useState(() => !isApp);
   const [loading, setLoading] = useState(true);
   const [flatmates, setFlatmates] = useState([]);
   const [total, setTotal] = useState(0);
@@ -442,19 +444,23 @@ export function FindFlatmatesPage() {
   const localities = filters.city !== 'All' ? getLocalitiesForCity(filters.city) : [];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${isApp ? 'py-4' : 'py-8'}`}>
       {/* Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700 dark:bg-brand-950/60 dark:text-brand-300">
-            <GraduationCap className="h-3.5 w-3.5" /> Society &amp; Lifestyle Roommate Matching
-          </span>
-          <h1 className="mt-2 text-3xl font-extrabold text-slate-900 dark:text-white">
-            Find Compatible Roommates
+          {!isApp && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700 dark:bg-brand-950/60 dark:text-brand-300">
+              <GraduationCap className="h-3.5 w-3.5" /> Society &amp; Lifestyle Roommate Matching
+            </span>
+          )}
+          <h1 className={`${isApp ? 'text-xl' : 'mt-2 text-3xl'} font-extrabold text-slate-900 dark:text-white`}>
+            {isApp ? `Roommates (${total})` : 'Find Compatible Roommates'}
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Showing {total} roommates • Prioritized by Same Society &amp; Block, Same Sector, and Nearby Sectors
-          </p>
+          {!isApp && (
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Showing {total} roommates • Prioritized by Same Society &amp; Block, Same Sector, and Nearby Sectors
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

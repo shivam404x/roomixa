@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Home,
   Users,
   ArrowRightLeft,
+  ArrowLeft,
   MessageSquare,
   Bookmark,
   Bell,
@@ -23,6 +23,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { alertApi, resolveMediaUrl } from '../../services/api';
 import { DownloadAppModal } from '../common/DownloadAppModal';
+import { useAppMode } from '../../utils/appMode';
 
 const PRIMARY_NAV = [
   { to: '/roommates', label: 'Roommates', icon: Users },
@@ -39,6 +40,8 @@ export function Navbar() {
   const [unreadNotifs, setUnreadNotifs] = useState(0);
   const [appModalOpen, setAppModalOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const isApp = useAppMode();
 
   const loadNotifications = () => {
     if (!user) return;
@@ -79,6 +82,158 @@ export function Navbar() {
     setMobileOpen(false);
     navigate('/');
   };
+
+  const appRootPaths = new Set([
+    '/',
+    '/roommates',
+    '/room-transfer',
+    '/messages',
+    '/dashboard',
+    '/login',
+    '/signup',
+  ]);
+
+  const getAppScreenTitle = (pathname) => {
+    if (pathname.startsWith('/roommates/')) return 'Roommate Profile';
+    if (pathname.startsWith('/flats/')) return 'Room Details';
+    if (pathname.startsWith('/societies')) return 'Society Directory';
+    if (pathname.startsWith('/connections')) return 'Connections';
+    if (pathname.startsWith('/saved')) return 'Saved';
+    if (pathname.startsWith('/my-')) return 'My Posts';
+    if (pathname.startsWith('/settings')) return 'Settings';
+    if (pathname.startsWith('/roommates')) return 'Roommates';
+    if (pathname.startsWith('/room-transfer')) return 'Room Transfer';
+    if (pathname.startsWith('/messages')) return 'Chat';
+    if (pathname.startsWith('/dashboard')) return 'Profile';
+    if (pathname.startsWith('/login')) return 'Sign In';
+    if (pathname.startsWith('/signup')) return 'Create Account';
+    return 'ROOMIXA';
+  };
+
+  if (isApp) {
+    const showBack = !appRootPaths.has(location.pathname);
+    return (
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95">
+        <div className="mx-auto flex h-14 max-w-2xl items-center justify-between gap-2 px-4">
+          {showBack ? (
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="inline-flex items-center gap-2 rounded-xl py-1 pr-2 text-slate-800 dark:text-white"
+            >
+              <ArrowLeft className="h-5 w-5" />
+              <span className="text-base font-extrabold tracking-tight">
+                {getAppScreenTitle(location.pathname)}
+              </span>
+            </button>
+          ) : (
+            <Link to="/" className="flex items-center gap-2">
+              <img src="/icon-192.png" alt="ROOMIXA" className="h-8 w-8 rounded-xl shadow-sm" />
+              <span className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
+                {location.pathname === '/' ? (
+                  <>
+                    ROOM<span className="text-brand-600">IXA</span>
+                  </>
+                ) : (
+                  getAppScreenTitle(location.pathname)
+                )}
+              </span>
+            </Link>
+          )}
+
+          <div className="flex items-center gap-1.5">
+            {user && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotifOpen((v) => !v);
+                    if (!notifOpen) loadNotifications();
+                  }}
+                  className="relative rounded-xl p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                  aria-label="Notifications"
+                >
+                  <Bell className="h-4.5 w-4.5" />
+                  {unreadNotifs > 0 && (
+                    <span className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-brand-600 px-1 text-[9px] font-bold text-white">
+                      {unreadNotifs}
+                    </span>
+                  )}
+                </button>
+                {notifOpen && (
+                  <div className="animate-fade-up absolute right-0 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+                    <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2 dark:border-slate-800">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                        Alerts ({unreadNotifs})
+                      </span>
+                      {unreadNotifs > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleMarkAllRead}
+                          className="text-[11px] font-bold text-brand-600"
+                        >
+                          Mark read
+                        </button>
+                      )}
+                    </div>
+                    <div className="max-h-64 space-y-1 overflow-y-auto py-1">
+                      {notifications.length === 0 ? (
+                        <p className="px-3 py-4 text-center text-xs text-slate-400">No alerts yet</p>
+                      ) : (
+                        notifications.map((n) => (
+                          <Link
+                            key={n._id}
+                            to={n.link || '/dashboard'}
+                            onClick={() => setNotifOpen(false)}
+                            className="block rounded-xl px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800"
+                          >
+                            <p className="text-xs font-bold text-slate-900 dark:text-white">{n.title}</p>
+                            <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-500">{n.message}</p>
+                          </Link>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="rounded-xl p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              aria-label="Toggle theme"
+            >
+              {theme === 'dark' ? <Sun className="h-4.5 w-4.5" /> : <Moon className="h-4.5 w-4.5" />}
+            </button>
+
+            {user ? (
+              <Link
+                to="/dashboard"
+                className="ml-0.5 rounded-full border border-slate-200 p-0.5 dark:border-slate-700"
+              >
+                <img
+                  src={
+                    resolveMediaUrl(user.avatar) ||
+                    `https://ui-avatars.com/api/?name=${encodeURIComponent(user.fullName)}&background=059669&color=fff`
+                  }
+                  alt={user.fullName}
+                  className="h-7 w-7 rounded-full object-cover"
+                />
+              </Link>
+            ) : (
+              <Link
+                to="/login"
+                className="rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-bold text-white"
+              >
+                Login
+              </Link>
+            )}
+          </div>
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95">
