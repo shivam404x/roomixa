@@ -9,11 +9,11 @@ import {
   Info,
   ChevronRight,
   ChevronDown,
-  Home,
   Loader2,
   ArrowLeft,
 } from 'lucide-react';
 import { reportApi } from '../services/api';
+import { RoomixaLogo } from '../components/common/RoomixaLogo';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
@@ -163,13 +163,7 @@ export function HelpSupportPage({ initialSection = 'menu' }) {
         </button>
 
         <div className="rounded-3xl border border-slate-100 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#0D9458] text-white shadow-sm">
-            <Home className="h-8 w-8" />
-          </div>
-          <h1 className="mt-4 text-xl font-extrabold text-slate-900 dark:text-white">
-            ROOM<span className="text-[#0D9458]">IXA</span>
-          </h1>
-          <p className="mt-1 text-xs font-medium text-slate-500">Find &bull; Connect &bull; Share</p>
+          <RoomixaLogo size="lg" showText showTagline centered />
           <p className="mt-4 text-xs font-semibold text-slate-700 dark:text-slate-300">
             Version 1.0.0
           </p>

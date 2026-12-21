@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Home,
   Users,
   ArrowRightLeft,
   ArrowLeft,
@@ -24,6 +23,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { alertApi, resolveMediaUrl } from '../../services/api';
 import { DownloadAppModal } from '../common/DownloadAppModal';
+import { RoomixaLogo } from '../common/RoomixaLogo';
 import { useAppMode } from '../../utils/appMode';
 
 const PRIMARY_NAV = [
@@ -146,10 +146,12 @@ export function Navbar() {
               </span>
             </button>
           ) : (
-            <Link to="/" className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0D9458] text-white shadow-sm">
-                <Home className="h-4.5 w-4.5" strokeWidth={2.4} />
-              </span>
+            <Link to="/" className="flex items-center gap-2">
+              <img
+                src="/roomixa-logo.png"
+                alt="ROOMIXA"
+                className="h-8 w-8 object-contain"
+              />
               <span className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
                 {getAppScreenTitle(location.pathname)}
               </span>
@@ -218,20 +220,8 @@ export function Navbar() {
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Brand */}
-        <Link to="/" className="flex shrink-0 items-center gap-2.5">
-          <img
-            src="/favicon.svg"
-            alt="ROOMIXA logo"
-            className="h-9 w-9 rounded-xl shadow-sm"
-          />
-          <div className="flex flex-col">
-            <span className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">
-              ROOM<span className="text-brand-600">IXA</span>
-            </span>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-brand-600">
-              100% Free • Save Brokerage
-            </span>
-          </div>
+        <Link to="/" className="flex shrink-0 items-center">
+          <RoomixaLogo size="md" showText showTagline />
         </Link>
 
         {/* Focused 2-Service Navigation */}

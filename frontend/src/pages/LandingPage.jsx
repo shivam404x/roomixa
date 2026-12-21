@@ -20,11 +20,18 @@ import { FreeBadge } from '../components/common/Badge';
 import { CityCombobox } from '../components/common/CityCombobox';
 import { APK_DOWNLOAD_URL, DownloadAppModal } from '../components/common/DownloadAppModal';
 import { MobileAppHome } from '../components/home/MobileAppHome';
+import { AuthPage } from './AuthPage';
+import { useAuth } from '../context/AuthContext';
 import { useAppMode } from '../utils/appMode';
 
 export function LandingPage() {
   const navigate = useNavigate();
   const isApp = useAppMode();
+  const { user, loading: authLoading } = useAuth();
+  const [welcomeSkipped, setWelcomeSkipped] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return Boolean(window.sessionStorage.getItem('roomixa_welcome_skipped'));
+  });
   const [mode, setMode] = useState('room_transfer'); // 'roommates' | 'room_transfer'
   const [city, setCity] = useState('All');
   const [query, setQuery] = useState('');
@@ -54,6 +61,18 @@ export function LandingPage() {
   };
 
   if (isApp) {
+    if (!authLoading && !user && !welcomeSkipped) {
+      return (
+        <AuthPage
+          mode="welcome"
+          onSkipWelcome={() => {
+            window.sessionStorage.setItem('roomixa_welcome_skipped', '1');
+            setWelcomeSkipped(true);
+          }}
+        />
+      );
+    }
+
     return (
       <MobileAppHome
         mode={mode}
@@ -77,7 +96,7 @@ export function LandingPage() {
           <div className="mx-auto max-w-4xl text-center">
             <FreeBadge />
             <p className="mt-4 text-xs font-extrabold uppercase tracking-widest text-brand-700 dark:text-brand-400">
-              ROOMIXA • Find Your Roommate. Transfer Your Room. Save Brokerage.
+              ROOMIXA • Find &bull; Connect &bull; Share
             </p>
             <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl dark:text-white">
               Find Your <span className="text-brand-600">Roommate</span>. Transfer Your{' '}

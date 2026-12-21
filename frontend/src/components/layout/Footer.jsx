@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Home, ShieldCheck, GraduationCap, Smartphone } from 'lucide-react';
+import { ShieldCheck, GraduationCap, Smartphone } from 'lucide-react';
 import { DownloadAppModal } from '../common/DownloadAppModal';
+import { RoomixaLogo } from '../common/RoomixaLogo';
 
 export function Footer() {
   const [appModalOpen, setAppModalOpen] = useState(false);
@@ -10,16 +11,8 @@ export function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="grid gap-8 md:grid-cols-4">
           <div className="md:col-span-2">
-            <div className="flex items-center gap-2.5">
-              <img src="/favicon.svg" alt="ROOMIXA" className="h-8 w-8 rounded-xl" />
-              <span className="text-lg font-extrabold text-slate-900 dark:text-white">
-                ROOM<span className="text-brand-600">IXA</span>
-              </span>
-            </div>
-            <p className="mt-2 text-xs font-bold uppercase tracking-wider text-brand-600">
-              Find Your Roommate. Transfer Your Room. Save Brokerage.
-            </p>
-            <p className="mt-2 max-w-sm text-sm text-slate-500 dark:text-slate-400">
+            <RoomixaLogo size="md" showText showTagline />
+            <p className="mt-2.5 max-w-sm text-sm text-slate-500 dark:text-slate-400">
               A 100% free platform for Indian students and working professionals: find compatible
               roommates and transfer existing rented rooms directly without brokers.
             </p>

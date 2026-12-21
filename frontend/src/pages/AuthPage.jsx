@@ -17,9 +17,18 @@ import { authApi } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useAppMode } from '../utils/appMode';
+import { RoomixaLogo } from '../components/common/RoomixaLogo';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 const FACEBOOK_APP_ID = import.meta.env.VITE_FACEBOOK_APP_ID || '';
+
+function AppleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 fill-current" aria-hidden="true">
+      <path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
+    </svg>
+  );
+}
 
 function GoogleIcon() {
   return (
@@ -81,7 +90,7 @@ function loadFacebookSdk(appId) {
   });
 }
 
-function ConfiguredGoogleButton({ onAccessToken, onError, disabled }) {
+function GoogleIconButton({ onAccessToken, onError, disabled, compact = false }) {
   const triggerGoogleLogin = useGoogleLogin({
     onSuccess: (tokenResponse) => {
       if (tokenResponse?.access_token) {
@@ -92,6 +101,20 @@ function ConfiguredGoogleButton({ onAccessToken, onError, disabled }) {
     },
     onError: () => onError('Google Sign-In window closed or failed.'),
   });
+
+  if (compact) {
+    return (
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => triggerGoogleLogin()}
+        aria-label="Continue with Google"
+        className="flex h-12 flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800"
+      >
+        <GoogleIcon />
+      </button>
+    );
+  }
 
   return (
     <button
@@ -106,7 +129,11 @@ function ConfiguredGoogleButton({ onAccessToken, onError, disabled }) {
   );
 }
 
-export function AuthPage({ mode: propMode }) {
+function ConfiguredGoogleButton(props) {
+  return <GoogleIconButton {...props} />;
+}
+
+export function AuthPage({ mode: propMode, onSkipWelcome }) {
   const location = useLocation();
   const params = useParams();
   const navigate = useNavigate();
@@ -134,8 +161,8 @@ export function AuthPage({ mode: propMode }) {
 
   const [mode, setMode] = useState(resolvedMode);
 
-  // Phone / Email (Gmail) & Password state
-  const [appChannel, setAppChannel] = useState('phone'); // 'phone' | 'gmail'
+  // Email / Phone + Password state
+  const [appChannel, setAppChannel] = useState('gmail'); // 'gmail' | 'phone'
   const [fullName, setFullName] = useState('');
   const [college, setCollege] = useState('');
   const [phone, setPhone] = useState('');
@@ -176,19 +203,21 @@ export function AuthPage({ mode: propMode }) {
     const usePhoneChannel = isApp && appChannel === 'phone' && mode !== 'forgot' && mode !== 'reset';
     try {
       if (mode === 'login') {
-        const payload = usePhoneChannel ? { phone, password } : { email, password };
+        const rawLoginId = appChannel === 'phone' ? phone : email;
+        const payload = { identifier: rawLoginId, password };
         const { data } = await authApi.login(payload);
         setSession(data.token, data.user);
         toast.success(`Welcome back, ${data.user.fullName.split(' ')[0]}!`);
-        navigate(isApp ? '/' : '/roommates');
+        navigate('/');
       } else if (mode === 'signup') {
+        const usePhoneChannel = appChannel === 'phone';
         const payload = usePhoneChannel
           ? { fullName, phone, password, college }
           : { fullName, email, password, college };
         const { data } = await authApi.register(payload);
         setSession(data.token, data.user);
         toast.success('Account created!');
-        navigate(isApp ? '/' : '/roommates');
+        navigate('/');
       } else if (mode === 'forgot') {
         const { data } = await authApi.forgotPassword(email);
         toast.success(data.message);
@@ -211,7 +240,7 @@ export function AuthPage({ mode: propMode }) {
       const { data } = await authApi.google({ accessToken });
       setSession(data.token, data.user);
       toast.success(`Signed in with Gmail as ${data.user.fullName}`);
-      navigate('/roommates');
+      navigate('/');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Gmail / Google authentication failed.');
     } finally {
@@ -340,223 +369,306 @@ export function AuthPage({ mode: propMode }) {
     );
   }
 
+  const handleAppleClick = () => {
+    toast.info('Sign in with Apple is available on iOS. Please use Email/Phone or Google here.');
+  };
+
+  if (mode === 'welcome') {
+    return (
+      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center bg-white px-6 py-10 text-center dark:bg-slate-950">
+        <RoomixaLogo size="lg" showText centered />
+
+        <h1 className="mt-8 text-2xl font-extrabold text-slate-900 dark:text-white">
+          Welcome Back!
+        </h1>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          Find your perfect roommate
+        </p>
+
+        <div className="mt-8 space-y-3">
+          <button
+            type="button"
+            onClick={() => navigate('/login')}
+            className="w-full rounded-2xl bg-[#0D9458] py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.99] hover:bg-[#0A7B48]"
+          >
+            Login
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/signup')}
+            className="w-full rounded-2xl border border-slate-200 bg-white py-3.5 text-sm font-bold text-slate-800 shadow-sm transition hover:border-[#0D9458] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+          >
+            Sign Up
+          </button>
+        </div>
+
+        <div className="mt-7">
+          <div className="relative mb-4 flex items-center justify-center">
+            <div className="w-full border-t border-slate-200 dark:border-slate-800" />
+            <span className="bg-white px-3 text-[11px] font-semibold text-slate-400 dark:bg-slate-950">
+              Or Continue with
+            </span>
+          </div>
+          <div className="flex items-center justify-center gap-3">
+            {GOOGLE_CLIENT_ID && !isCapacitorShell ? (
+              <GoogleIconButton
+                compact
+                onAccessToken={handleGoogleAccessToken}
+                onError={(msg) => toast.error(msg)}
+                disabled={Boolean(socialLoading)}
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigate('/login')}
+                aria-label="Continue with Google"
+                className="flex h-12 flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800"
+              >
+                <GoogleIcon />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleAppleClick}
+              aria-label="Continue with Apple"
+              className="flex h-12 flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            >
+              <AppleIcon />
+            </button>
+          </div>
+        </div>
+
+        {onSkipWelcome && (
+          <button
+            type="button"
+            onClick={onSkipWelcome}
+            className="mt-7 text-xs font-bold text-[#0D9458] hover:underline"
+          >
+            Explore ROOMIXA without login →
+          </button>
+        )}
+      </div>
+    );
+  }
+
   if (isApp) {
     return (
-      <div className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-md flex-col justify-center px-5 py-6">
+      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center bg-white px-6 py-8 dark:bg-slate-950">
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0D9458] text-white shadow-sm">
-            <Home className="h-7 w-7" strokeWidth={2.3} />
-          </div>
-          <h1 className="mt-3 text-xl font-extrabold text-slate-900 dark:text-white">
+          <RoomixaLogo size="lg" showText={false} centered />
+          <h1 className="mt-4 text-2xl font-extrabold text-slate-900 dark:text-white">
             {mode === 'signup' && 'Create Account'}
             {mode === 'login' && 'Login'}
-            {mode === 'forgot' && 'Reset Password'}
-            {mode === 'reset' && 'New Password'}
+            {mode === 'forgot' && 'Forgot Password'}
+            {mode === 'reset' && 'Reset Password'}
           </h1>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
             {mode === 'forgot'
-              ? 'Enter your registered Gmail'
+              ? 'Enter your registered email address'
               : mode === 'reset'
-              ? 'Set a new password'
+              ? 'Choose a strong new password'
               : mode === 'signup'
               ? 'Join ROOMIXA today'
-              : 'Welcome back! Use Phone or Gmail'}
+              : 'Welcome back!'}
           </p>
         </div>
 
-        <div className="mt-5 rounded-3xl border border-slate-200/90 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
-          {mode !== 'forgot' && mode !== 'reset' && (
-            <>
-              {/* Login vs Sign Up */}
-              <div className="mb-3 grid grid-cols-2 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setMode('login')}
-                  className={`rounded-lg py-2 text-xs font-extrabold transition ${
-                    mode === 'login'
-                      ? 'bg-white text-brand-700 shadow-sm dark:bg-slate-700 dark:text-white'
-                      : 'text-slate-500 dark:text-slate-300'
-                  }`}
-                >
-                  Login
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMode('signup')}
-                  className={`rounded-lg py-2 text-xs font-extrabold transition ${
-                    mode === 'signup'
-                      ? 'bg-white text-brand-700 shadow-sm dark:bg-slate-700 dark:text-white'
-                      : 'text-slate-500 dark:text-slate-300'
-                  }`}
-                >
-                  Sign Up
-                </button>
-              </div>
-
-              {/* Phone Number vs Gmail */}
-              <div className="mb-4 grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setAppChannel('phone')}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition ${
-                    appChannel === 'phone'
-                      ? 'border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300'
-                      : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                  }`}
-                >
-                  <Phone className="h-3.5 w-3.5" /> Phone Number
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAppChannel('gmail')}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition ${
-                    appChannel === 'gmail'
-                      ? 'border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300'
-                      : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                  }`}
-                >
-                  <Mail className="h-3.5 w-3.5" /> Gmail
-                </button>
-              </div>
-            </>
+        <form onSubmit={handleEmailSubmit} className="mt-6 space-y-3.5">
+          {mode === 'signup' && (
+            <div className="relative">
+              <User className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+              <input
+                type="text"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Full Name"
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-sm font-medium focus:border-[#0D9458] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+              />
+            </div>
           )}
 
-          <form onSubmit={handleEmailSubmit} className="space-y-3.5">
-            {mode === 'signup' && (
-              <div className="relative">
-                <User className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+          {mode !== 'reset' &&
+            (appChannel === 'phone' && mode !== 'forgot' ? (
+              <div className="flex items-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 focus-within:border-[#0D9458] focus-within:bg-white dark:border-slate-700 dark:bg-slate-800">
+                <span className="border-r border-slate-200 px-3 py-3 text-xs font-extrabold text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                  +91
+                </span>
                 <input
-                  type="text"
+                  type="tel"
+                  inputMode="numeric"
                   required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Full Name"
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 py-3 pl-10 pr-4 text-sm font-medium focus:border-brand-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                  maxLength={10}
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  placeholder="10-digit Phone Number"
+                  className="w-full bg-transparent px-3 py-3 text-sm font-medium focus:outline-none"
                 />
               </div>
-            )}
-
-            {mode !== 'reset' &&
-              (appChannel === 'phone' && mode !== 'forgot' ? (
-                <div className="flex items-center overflow-hidden rounded-xl border border-slate-300 bg-slate-50 focus-within:border-brand-600 focus-within:bg-white dark:border-slate-700 dark:bg-slate-800">
-                  <span className="border-r border-slate-200 px-3 py-3 text-xs font-extrabold text-slate-600 dark:border-slate-700 dark:text-slate-300">
-                    +91
-                  </span>
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    required
-                    maxLength={10}
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                    placeholder="10-digit Phone Number"
-                    className="w-full bg-transparent px-3 py-3 text-sm font-medium focus:outline-none"
-                  />
-                </div>
-              ) : (
-                <div className="relative">
-                  <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@gmail.com"
-                    className="w-full rounded-xl border border-slate-300 bg-slate-50 py-3 pl-10 pr-4 text-sm font-medium focus:border-brand-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
-                  />
-                </div>
-              ))}
-
-            {mode !== 'forgot' && (
-              <div>
-                <div className="relative">
-                  <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={mode === 'reset' ? 'New Password' : 'Password (min 6 chars)'}
-                    className="w-full rounded-xl border border-slate-300 bg-slate-50 py-3 pl-10 pr-4 text-sm font-medium focus:border-brand-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
-                  />
-                </div>
-                {mode === 'login' && appChannel === 'gmail' && (
-                  <div className="mt-1.5 text-right">
-                    <Link
-                      to="/forgot-password"
-                      className="text-[11px] font-bold text-[#0D9458]"
-                    >
-                      Forgot Password?
-                    </Link>
-                  </div>
-                )}
+            ) : (
+              <div className="relative">
+                <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                <input
+                  type={mode === 'login' ? 'text' : 'email'}
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={mode === 'login' ? 'Email Address or Phone' : 'Email Address'}
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-sm font-medium focus:border-[#0D9458] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                />
               </div>
-            )}
+            ))}
 
-            {mode === 'signup' && (
+          {mode !== 'forgot' && (
+            <div>
+              <div className="relative">
+                <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={mode === 'reset' ? 'New Password' : 'Password'}
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-sm font-medium focus:border-[#0D9458] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                />
+              </div>
+              {mode === 'login' && (
+                <div className="mt-1.5 flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setAppChannel((c) => (c === 'gmail' ? 'phone' : 'gmail'))}
+                    className="text-[11px] font-semibold text-slate-500 hover:text-[#0D9458]"
+                  >
+                    {appChannel === 'gmail' ? 'Use Phone Number' : 'Use Email Address'}
+                  </button>
+                  <Link
+                    to="/forgot-password"
+                    className="text-[11px] font-bold text-[#0D9458]"
+                  >
+                    Forgot Password?
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
+
+          {mode === 'signup' && (
+            <>
               <div className="relative">
                 <GraduationCap className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
                 <input
                   type="text"
                   value={college}
                   onChange={(e) => setCollege(e.target.value)}
-                  placeholder="College / University (Optional)"
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 py-3 pl-10 pr-4 text-sm font-medium focus:border-brand-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                  placeholder="College / University"
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-sm font-medium focus:border-[#0D9458] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
                 />
               </div>
-            )}
+              <div className="text-right">
+                <button
+                  type="button"
+                  onClick={() => setAppChannel((c) => (c === 'gmail' ? 'phone' : 'gmail'))}
+                  className="text-[11px] font-semibold text-slate-500 hover:text-[#0D9458]"
+                >
+                  {appChannel === 'gmail' ? 'Sign up with Phone Number instead' : 'Sign up with Email instead'}
+                </button>
+              </div>
+            </>
+          )}
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0D9458] py-3 text-sm font-extrabold text-white shadow-sm active:scale-[0.99] disabled:opacity-60"
-            >
-              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              {mode === 'signup' && 'Create Account'}
-              {mode === 'login' &&
-                (appChannel === 'phone' ? 'Continue with Phone' : 'Continue with Gmail')}
-              {mode === 'forgot' && 'Send Reset Link'}
-              {mode === 'reset' && 'Update Password'}
-            </button>
-          </form>
+          <button
+            type="submit"
+            disabled={loading}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0D9458] py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.99] disabled:opacity-60"
+          >
+            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {mode === 'signup' && 'Sign Up'}
+            {mode === 'login' && 'Login'}
+            {mode === 'forgot' && 'Send Reset Link'}
+            {mode === 'reset' && 'Update Password'}
+          </button>
+        </form>
 
-          {appChannel === 'gmail' &&
-            GOOGLE_CLIENT_ID &&
-            !isCapacitorShell &&
-            mode !== 'forgot' &&
-            mode !== 'reset' && (
-              <div className="mt-4">
-                <div className="relative mb-3 flex items-center justify-center">
-                  <div className="w-full border-t border-slate-200 dark:border-slate-800" />
-                  <span className="bg-white px-2.5 text-[10px] font-bold uppercase text-slate-400 dark:bg-slate-900">
-                    or
-                  </span>
-                </div>
-                <ConfiguredGoogleButton
+        {mode === 'login' && (
+          <div className="mt-6">
+            <div className="relative mb-4 flex items-center justify-center">
+              <div className="w-full border-t border-slate-200 dark:border-slate-800" />
+              <span className="bg-white px-3 text-[11px] font-semibold text-slate-400 dark:bg-slate-950">
+                Or Continue with
+              </span>
+            </div>
+            <div className="flex items-center justify-center gap-3">
+              {GOOGLE_CLIENT_ID && !isCapacitorShell ? (
+                <GoogleIconButton
+                  compact
                   onAccessToken={handleGoogleAccessToken}
                   onError={(msg) => toast.error(msg)}
                   disabled={Boolean(socialLoading)}
                 />
-              </div>
-            )}
-
-          {(mode === 'forgot' || mode === 'reset') && (
-            <div className="mt-4 text-center">
-              <Link to="/login" className="text-xs font-bold text-brand-600">
-                Back to Login
-              </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() =>
+                    toast.info(
+                      'Google popup is supported in Chrome / browser. In APK, sign in using Email or Phone above.'
+                    )
+                  }
+                  aria-label="Continue with Google"
+                  className="flex h-12 flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800"
+                >
+                  <GoogleIcon />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleAppleClick}
+                aria-label="Continue with Apple"
+                className="flex h-12 flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              >
+                <AppleIcon />
+              </button>
             </div>
-          )}
+          </div>
+        )}
 
-          {devInfo?.type === 'reset' && (
-            <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-              <Link to={`/reset-password/${devInfo.token}`} className="font-bold underline">
-                Open reset password page →
-              </Link>
-            </div>
+        <div className="mt-6 text-center text-xs text-slate-500">
+          {mode === 'signup' ? (
+            <>
+              Already have an account?{' '}
+              <button
+                type="button"
+                onClick={() => setMode('login')}
+                className="font-bold text-[#0D9458]"
+              >
+                Login
+              </button>
+            </>
+          ) : mode === 'login' ? (
+            <>
+              Don&apos;t have an account?{' '}
+              <button
+                type="button"
+                onClick={() => setMode('signup')}
+                className="font-bold text-[#0D9458]"
+              >
+                Sign Up
+              </button>
+            </>
+          ) : (
+            <Link to="/login" className="font-bold text-[#0D9458]">
+              Back to Login
+            </Link>
           )}
         </div>
+
+        {devInfo?.type === 'reset' && (
+          <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+            <Link to={`/reset-password/${devInfo.token}`} className="font-bold underline">
+              Open reset password page →
+            </Link>
+          </div>
+        )}
       </div>
     );
   }
@@ -624,21 +736,7 @@ export function AuthPage({ mode: propMode }) {
 
           {/* Brand Pill Header */}
           <div className="mb-5 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <img
-                src="/login-roommates-avatar.jpg"
-                alt="ROOMIXA avatar"
-                className="h-10 w-10 rounded-full border-2 border-brand-200 object-cover object-top shadow-sm"
-              />
-              <div>
-                <p className="text-sm font-extrabold text-slate-900 dark:text-white">
-                  ROOM<span className="text-brand-600">IXA</span>
-                </p>
-                <p className="text-[11px] font-medium text-slate-500">
-                  Find Your Roommate • Transfer Your Room
-                </p>
-              </div>
-            </div>
+            <RoomixaLogo size="md" showText showTagline />
             <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-700 dark:bg-brand-950/60 dark:text-brand-300">
               100% Free
             </span>
