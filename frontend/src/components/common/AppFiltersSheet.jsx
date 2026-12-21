@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, Home, BedDouble, Building, Building2 } from 'lucide-react';
 
 const DISTANCE_OPTIONS = [
-  { value: '1', label: '≤ 1 km' },
+  { value: '1', label: '1 km' },
   { value: '3', label: '3 km' },
   { value: '5', label: '5 km' },
   { value: '10', label: '10 km' },
@@ -28,9 +28,9 @@ export function AppFiltersSheet({
 
   useEffect(() => {
     if (!open) return;
-    setRadiusKm(String(initialFilters.radiusKm || ''));
+    setRadiusKm(String(initialFilters.radiusKm || '1'));
     setPropertyType(initialFilters.propertyType || 'All');
-    setMaxRent(Number(initialFilters.maxRent || 15000));
+    setMaxRent(Number(initialFilters.maxRent || 8000));
   }, [open, initialFilters.radiusKm, initialFilters.propertyType, initialFilters.maxRent]);
 
   if (!open) return null;
@@ -74,7 +74,7 @@ export function AppFiltersSheet({
         <button
           type="button"
           onClick={handleReset}
-          className="text-sm font-bold text-[#0D9458] hover:opacity-80"
+          className="text-sm font-bold text-[#137AE5] hover:opacity-80"
         >
           Reset
         </button>
@@ -95,7 +95,7 @@ export function AppFiltersSheet({
                   onClick={() => setRadiusKm(active ? '' : opt.value)}
                   className={`rounded-full px-4 py-2 text-xs font-bold transition ${
                     active
-                      ? 'bg-[#0D9458] text-white shadow-sm'
+                      ? 'bg-[#137AE5] text-white shadow-sm'
                       : 'border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
                   }`}
                 >
@@ -120,11 +120,14 @@ export function AppFiltersSheet({
                   onClick={() => setPropertyType(opt.value)}
                   className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border py-3.5 transition ${
                     active
-                      ? 'border-[#0D9458] bg-[#E8F7EF] text-[#0D9458] dark:bg-emerald-950/50 dark:text-emerald-300'
+                      ? 'border-[#137AE5] bg-[#EBF4FE] text-[#137AE5] dark:bg-sky-950/50 dark:text-sky-300'
                       : 'border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
                   }`}
                 >
-                  <Icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.8} />
+                  <Icon
+                    className={`h-5 w-5 ${active && opt.value === 'All' ? 'text-[#13A161]' : ''}`}
+                    strokeWidth={active ? 2.2 : 1.8}
+                  />
                   <span className="text-[11px] font-bold">{opt.label}</span>
                 </button>
               );
@@ -142,10 +145,10 @@ export function AppFiltersSheet({
           <div className="relative mt-4 flex items-center">
             <div className="relative h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800">
               <div
-                className="absolute left-0 top-0 h-1.5 rounded-full bg-[#0D9458]"
+                className="absolute left-0 top-0 h-1.5 rounded-full bg-[#137AE5]"
                 style={{ width: `${pct}%` }}
               />
-              <span className="absolute -top-1.5 left-0 h-4 w-4 rounded-full bg-[#0D9458] shadow" />
+              <span className="absolute -top-1.5 left-0 h-4 w-4 rounded-full bg-[#137AE5] shadow" />
             </div>
             <input
               type="range"
@@ -158,7 +161,7 @@ export function AppFiltersSheet({
               className="absolute inset-0 h-6 w-full cursor-pointer opacity-0"
             />
             <span
-              className="pointer-events-none absolute -top-1.5 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-white bg-[#0D9458] shadow"
+              className="pointer-events-none absolute -top-1.5 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-white bg-[#137AE5] shadow"
               style={{ left: `${pct}%` }}
             />
           </div>
@@ -175,7 +178,7 @@ export function AppFiltersSheet({
         <button
           type="button"
           onClick={handleApply}
-          className="w-full rounded-2xl bg-[#0D9458] py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.99] hover:bg-[#0A7B48]"
+          className="w-full rounded-2xl bg-[#137AE5] py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.99] hover:bg-[#0D67C8]"
         >
           Apply Filters
         </button>

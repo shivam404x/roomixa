@@ -45,7 +45,7 @@ export function SavedProfilesPage() {
             onClick={() => setTab('listings')}
             className={`border-b-2 py-3 text-sm font-bold transition ${
               tab === 'listings'
-                ? 'border-[#0D9458] text-[#0D9458]'
+                ? 'border-[#13A161] text-[#13A161]'
                 : 'border-transparent text-slate-500'
             }`}
           >
@@ -56,7 +56,7 @@ export function SavedProfilesPage() {
             onClick={() => setTab('profiles')}
             className={`border-b-2 py-3 text-sm font-bold transition ${
               tab === 'profiles'
-                ? 'border-[#0D9458] text-[#0D9458]'
+                ? 'border-[#13A161] text-[#13A161]'
                 : 'border-transparent text-slate-500'
             }`}
           >
@@ -78,7 +78,7 @@ export function SavedProfilesPage() {
                 action={
                   <Link
                     to="/room-transfer"
-                    className="rounded-full bg-[#0D9458] px-5 py-2 text-xs font-bold text-white"
+                    className="rounded-full bg-[#137AE5] px-5 py-2 text-xs font-bold text-white"
                   >
                     Browse Rooms
                   </Link>
@@ -96,7 +96,7 @@ export function SavedProfilesPage() {
               action={
                 <Link
                   to="/roommates"
-                  className="rounded-full bg-[#0D9458] px-5 py-2 text-xs font-bold text-white"
+                  className="rounded-full bg-[#137AE5] px-5 py-2 text-xs font-bold text-white"
                 >
                   Browse Roommates
                 </Link>
@@ -143,9 +143,9 @@ export function SavedProfilesPage() {
                   type="button"
                   onClick={() => handleRemoveRoommate(prof._id)}
                   aria-label="Remove saved roommate"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E8F7EF] text-[#0D9458]"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-500"
                 >
-                  <Heart className="h-4 w-4 fill-current" />
+                  <Heart className="h-4 w-4 fill-rose-500 text-rose-500" />
                 </button>
               </div>
             ))

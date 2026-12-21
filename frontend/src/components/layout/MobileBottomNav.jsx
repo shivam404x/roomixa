@@ -30,6 +30,9 @@ export function MobileBottomNav() {
         p.startsWith('/dashboard') ||
         p.startsWith('/settings') ||
         p.startsWith('/my-') ||
+        p.startsWith('/edit-profile') ||
+        p.startsWith('/verification') ||
+        p.startsWith('/support') ||
         p.startsWith('/login'),
     },
   ];
@@ -49,18 +52,18 @@ export function MobileBottomNav() {
               to={item.to}
               className={`relative flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition ${
                 isActive
-                  ? 'text-[#0D9458] dark:text-emerald-400'
+                  ? 'text-[#137AE5] dark:text-sky-400'
                   : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
               <div
                 className={`relative flex flex-col items-center justify-center rounded-2xl px-3.5 py-1.5 transition ${
-                  isActive ? 'bg-[#E8F7EF] dark:bg-emerald-950/60' : ''
+                  isActive ? 'bg-[#EBF4FE] dark:bg-sky-950/60' : ''
                 }`}
               >
                 <Icon className="h-[19px] w-[19px]" strokeWidth={isActive ? 2.3 : 1.9} />
                 {item.badge > 0 && (
-                  <span className="absolute right-2 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#0D9458] px-1 text-[9px] font-extrabold text-white ring-2 ring-white dark:ring-slate-950">
+                  <span className="absolute right-2 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#137AE5] px-1 text-[9px] font-extrabold text-white ring-2 ring-white dark:ring-slate-950">
                     {item.badge > 9 ? '9+' : item.badge}
                   </span>
                 )}

@@ -103,7 +103,7 @@ export function ConnectionsPage() {
             type="button"
             onClick={() => setTab('incoming')}
             className={`border-b-2 py-3 text-sm font-bold transition ${
-              showRequests ? 'border-[#0D9458] text-[#0D9458]' : 'border-transparent text-slate-500'
+              showRequests ? 'border-[#137AE5] text-[#137AE5]' : 'border-transparent text-slate-500'
             }`}
           >
             Requests ({data.incoming.length})
@@ -113,7 +113,7 @@ export function ConnectionsPage() {
             onClick={() => setTab('accepted')}
             className={`border-b-2 py-3 text-sm font-bold transition ${
               tab === 'accepted'
-                ? 'border-[#0D9458] text-[#0D9458]'
+                ? 'border-[#137AE5] text-[#137AE5]'
                 : 'border-transparent text-slate-500'
             }`}
           >
@@ -131,7 +131,7 @@ export function ConnectionsPage() {
               action={
                 <Link
                   to="/roommates"
-                  className="rounded-full bg-[#0D9458] px-5 py-2 text-xs font-bold text-white"
+                  className="rounded-full bg-[#137AE5] px-5 py-2 text-xs font-bold text-white"
                 >
                   Find Roommates
                 </Link>
@@ -178,7 +178,7 @@ export function ConnectionsPage() {
                     <button
                       type="button"
                       onClick={() => handleRespond(item._id, 'accept')}
-                      className="rounded-full bg-[#0D9458] px-3.5 py-1.5 text-xs font-bold text-white"
+                      className="rounded-full bg-[#137AE5] px-3.5 py-1.5 text-xs font-bold text-white"
                     >
                       Accept
                     </button>
@@ -192,11 +192,11 @@ export function ConnectionsPage() {
                   </div>
                 ) : (
                   <div className="flex shrink-0 items-center gap-2">
-                    <BadgeCheck className="h-4.5 w-4.5 text-[#0D9458]" />
+                    <BadgeCheck className="h-4.5 w-4.5 text-[#13A161]" />
                     <button
                       type="button"
                       onClick={() => handleChat(item.user._id)}
-                      className="rounded-full bg-[#E8F7EF] px-3.5 py-1.5 text-xs font-bold text-[#0D9458]"
+                      className="rounded-full bg-[#EBF4FE] px-3.5 py-1.5 text-xs font-bold text-[#137AE5]"
                     >
                       Chat
                     </button>

@@ -35,7 +35,7 @@ export function AppShell({ children, hideFooter = false }) {
   return (
     <div
       className={`flex min-h-screen flex-col text-slate-900 dark:bg-slate-950 dark:text-slate-100 ${
-        isApp ? 'bg-[#F7F9FA]' : 'bg-slate-50'
+        isApp ? 'bg-[#F5F8FC]' : 'bg-slate-50'
       }`}
     >
       <SplashOverlay />

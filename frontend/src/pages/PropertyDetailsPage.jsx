@@ -189,11 +189,11 @@ export function PropertyDetailsPage() {
             type="button"
             onClick={handleToggleSave}
             aria-label="Save room"
-            className={`absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full shadow-sm ${
-              isSaved ? 'bg-[#0D9458] text-white' : 'bg-white/95 text-slate-700'
+            className={`absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 shadow-sm ${
+              isSaved ? 'text-rose-500' : 'text-slate-700'
             }`}
           >
-            <Heart className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />
+            <Heart className={`h-4 w-4 ${isSaved ? 'fill-rose-500 text-rose-500' : ''}`} />
           </button>
           {photos.length > 1 && (
             <div className="absolute bottom-2.5 left-1/2 flex -translate-x-1/2 gap-1.5">
@@ -221,7 +221,7 @@ export function PropertyDetailsPage() {
             {formattedType} | {subTag}
           </p>
           <p className="mt-1 flex items-center gap-1 text-xs font-medium text-slate-500">
-            <MapPin className="h-3.5 w-3.5 text-[#0D9458]" />
+            <MapPin className="h-3.5 w-3.5 text-[#13A161]" />
             {[property.societyName, property.locality, property.city].filter(Boolean).join(' • ')}
           </p>
         </div>
@@ -238,7 +238,7 @@ export function PropertyDetailsPage() {
                 key={item.label}
                 className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-slate-100 bg-white py-3 shadow-sm dark:border-slate-800 dark:bg-slate-900"
               >
-                <Icon className="h-4.5 w-4.5 text-[#0D9458]" />
+                <Icon className="h-4.5 w-4.5 text-[#137AE5]" />
                 <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
                   {item.label}
                 </span>
@@ -246,7 +246,7 @@ export function PropertyDetailsPage() {
             );
           })}
           <div className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-slate-100 bg-white py-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <span className="text-sm font-extrabold text-[#0D9458]">
+            <span className="text-sm font-extrabold text-[#137AE5]">
               +{Math.max(1, amenityList.length - 3)}
             </span>
             <span className="text-[11px] font-bold text-slate-500">More</span>
@@ -299,7 +299,7 @@ export function PropertyDetailsPage() {
                     <p className="text-sm font-extrabold text-slate-900 dark:text-white">
                       {ownerName}
                     </p>
-                    <BadgeCheck className="h-4 w-4 text-[#0D9458]" />
+                    <BadgeCheck className="h-4 w-4 text-[#137AE5]" />
                   </div>
                   <p className="text-xs text-slate-500">
                     {property.owner.professionStatus || 'Verified Member'}
@@ -314,7 +314,7 @@ export function PropertyDetailsPage() {
           {isOwner ? (
             <Link
               to="/my-transfers"
-              className="flex w-full items-center justify-center rounded-2xl bg-[#0D9458] py-3.5 text-sm font-bold text-white"
+              className="flex w-full items-center justify-center rounded-2xl bg-[#137AE5] py-3.5 text-sm font-bold text-white"
             >
               Manage My Listing
             </Link>
@@ -323,7 +323,7 @@ export function PropertyDetailsPage() {
               <button
                 type="button"
                 onClick={handleContactOwner}
-                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#0D9458] py-3.5 text-sm font-bold text-white shadow-sm"
+                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#137AE5] py-3.5 text-sm font-bold text-white shadow-sm"
               >
                 <MessageSquare className="h-4 w-4" /> Contact Owner
               </button>
@@ -332,7 +332,7 @@ export function PropertyDetailsPage() {
                   type="button"
                   onClick={handleWhatsapp}
                   aria-label="WhatsApp"
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#0D9458] bg-[#E8F7EF] text-[#0D9458]"
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#13A161] bg-[#E8F8F0] text-[#13A161]"
                 >
                   <PhoneCall className="h-5 w-5" />
                 </button>

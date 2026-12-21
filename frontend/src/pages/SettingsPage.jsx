@@ -252,7 +252,7 @@ export function SettingsPage({ defaultTab = 'profile' }) {
           <form onSubmit={handleSaveProfile} className="space-y-4">
             <div className="flex flex-col items-center">
               <div className="relative">
-                <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-[#0D9458] text-xl font-extrabold text-white ring-4 ring-[#E8F7EF]">
+                <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-[#137AE5] text-xl font-extrabold text-white ring-4 ring-[#EBF4FE]">
                   {form.avatar ? (
                     <img
                       src={resolveMediaUrl(form.avatar)}
@@ -263,7 +263,7 @@ export function SettingsPage({ defaultTab = 'profile' }) {
                     <span>{initials || 'RM'}</span>
                   )}
                 </div>
-                <label className="absolute bottom-0 right-0 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#0D9458] text-white shadow-md ring-2 ring-white">
+                <label className="absolute bottom-0 right-0 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#13A161] text-white shadow-md ring-2 ring-white">
                   {uploadingAvatar ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
@@ -361,7 +361,7 @@ export function SettingsPage({ defaultTab = 'profile' }) {
             <button
               type="submit"
               disabled={saving}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0D9458] py-3.5 text-sm font-bold text-white shadow-sm disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#137AE5] py-3.5 text-sm font-bold text-white shadow-sm disabled:opacity-60"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               Save Changes
@@ -377,8 +377,8 @@ export function SettingsPage({ defaultTab = 'profile' }) {
       return (
         <div className="mx-auto max-w-2xl space-y-4 px-4 pb-8 pt-4">
           <div className="rounded-3xl border border-slate-100 bg-white p-6 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#E8F7EF] text-[#0D9458]">
-              <ShieldCheck className="h-9 w-9" />
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#EBF4FE] text-[#137AE5]">
+              <ShieldCheck className="h-10 w-10 fill-[#137AE5] text-white" strokeWidth={2} />
             </div>
             <h1 className="mt-3 text-lg font-extrabold text-slate-900 dark:text-white">
               {isVerified
@@ -407,12 +407,21 @@ export function SettingsPage({ defaultTab = 'profile' }) {
                   className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs font-bold dark:bg-slate-800"
                 >
                   <CheckCircle2
-                    className={`h-4 w-4 ${row.ok ? 'text-[#0D9458]' : 'text-slate-300'}`}
+                    className={`h-4 w-4 ${row.ok ? 'text-[#13A161]' : 'text-slate-300'}`}
                   />
                   <span className="text-slate-800 dark:text-slate-100">{row.label}</span>
                 </div>
               ))}
             </div>
+            {isVerified && (
+              <button
+                type="button"
+                onClick={() => navigate('/profile')}
+                className="mt-5 w-full rounded-2xl bg-[#137AE5] py-3 text-sm font-bold text-white"
+              >
+                View Details
+              </button>
+            )}
           </div>
 
           {!isVerified && (
@@ -436,7 +445,7 @@ export function SettingsPage({ defaultTab = 'profile' }) {
               />
               <button
                 type="submit"
-                className="w-full rounded-2xl bg-[#0D9458] py-3 text-sm font-bold text-white"
+                className="w-full rounded-2xl bg-[#137AE5] py-3 text-sm font-bold text-white"
               >
                 Submit Verification
               </button>
@@ -453,7 +462,7 @@ export function SettingsPage({ defaultTab = 'profile' }) {
           <button
             type="button"
             onClick={() => setAppSubView('menu')}
-            className="mb-3 inline-flex items-center gap-1.5 text-xs font-bold text-[#0D9458]"
+            className="mb-3 inline-flex items-center gap-1.5 text-xs font-bold text-[#137AE5]"
           >
             <ArrowLeft className="h-4 w-4" /> Back to Settings
           </button>
@@ -488,7 +497,7 @@ export function SettingsPage({ defaultTab = 'profile' }) {
                       })
                       .catch(() => {});
                   }}
-                  className="h-4.5 w-4.5 accent-[#0D9458]"
+                  className="h-4.5 w-4.5 accent-[#137AE5]"
                 />
               </label>
             ))}
@@ -503,7 +512,7 @@ export function SettingsPage({ defaultTab = 'profile' }) {
           <button
             type="button"
             onClick={() => setAppSubView('menu')}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0D9458]"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#137AE5]"
           >
             <ArrowLeft className="h-4 w-4" /> Back to Settings
           </button>
@@ -535,7 +544,7 @@ export function SettingsPage({ defaultTab = 'profile' }) {
             />
             <button
               type="submit"
-              className="w-full rounded-xl bg-[#0D9458] py-2.5 text-xs font-bold text-white"
+              className="w-full rounded-xl bg-[#137AE5] py-2.5 text-xs font-bold text-white"
             >
               Update Password
             </button>
@@ -558,7 +567,7 @@ export function SettingsPage({ defaultTab = 'profile' }) {
                     <button
                       type="button"
                       onClick={() => handleUnblock(u._id)}
-                      className="font-bold text-[#0D9458]"
+                      className="font-bold text-[#137AE5]"
                     >
                       Unblock
                     </button>
@@ -618,7 +627,7 @@ export function SettingsPage({ defaultTab = 'profile' }) {
             className="flex w-full items-center justify-between px-4 py-4 text-left"
           >
             <span className="flex items-center gap-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
-              <Bell className="h-4.5 w-4.5 text-[#0D9458]" /> Notifications
+              <Bell className="h-4.5 w-4.5 text-[#137AE5]" /> Notifications
             </span>
             <ChevronRight className="h-4 w-4 text-slate-400" />
           </button>
@@ -635,7 +644,7 @@ export function SettingsPage({ defaultTab = 'profile' }) {
             className="flex w-full items-center justify-between px-4 py-4 text-left"
           >
             <span className="flex items-center gap-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
-              <Lock className="h-4.5 w-4.5 text-[#0D9458]" /> Privacy &amp; Security
+              <Lock className="h-4.5 w-4.5 text-[#137AE5]" /> Privacy &amp; Security
             </span>
             <ChevronRight className="h-4 w-4 text-slate-400" />
           </button>
@@ -646,7 +655,7 @@ export function SettingsPage({ defaultTab = 'profile' }) {
             className="flex w-full items-center justify-between px-4 py-4 text-left"
           >
             <span className="flex items-center gap-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
-              <Globe className="h-4.5 w-4.5 text-[#0D9458]" /> Language
+              <Globe className="h-4.5 w-4.5 text-[#137AE5]" /> Language
             </span>
             <span className="flex items-center gap-1 text-xs font-bold text-slate-500">
               {language} <ChevronRight className="h-4 w-4 text-slate-400" />
@@ -660,9 +669,9 @@ export function SettingsPage({ defaultTab = 'profile' }) {
           >
             <span className="flex items-center gap-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
               {theme === 'dark' ? (
-                <Moon className="h-4.5 w-4.5 text-[#0D9458]" />
+                <Moon className="h-4.5 w-4.5 text-[#137AE5]" />
               ) : (
-                <Sun className="h-4.5 w-4.5 text-[#0D9458]" />
+                <Sun className="h-4.5 w-4.5 text-[#137AE5]" />
               )}{' '}
               App Theme
             </span>
@@ -676,7 +685,7 @@ export function SettingsPage({ defaultTab = 'profile' }) {
             className="flex w-full items-center justify-between px-4 py-4 text-left"
           >
             <span className="flex items-center gap-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
-              <Info className="h-4.5 w-4.5 text-[#0D9458]" /> About ROOMIXA
+              <Info className="h-4.5 w-4.5 text-[#137AE5]" /> About ROOMIXA
             </span>
             <ChevronRight className="h-4 w-4 text-slate-400" />
           </Link>

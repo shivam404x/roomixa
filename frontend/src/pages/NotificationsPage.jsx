@@ -13,11 +13,17 @@ function formatRelativeShort(dateValue) {
   return `${Math.floor(hrs / 24)}d`;
 }
 
-function getNotifIcon(type = '') {
-  if (type.includes('message') || type.includes('chat')) return MessageSquare;
-  if (type.includes('connection')) return UserCheck;
-  if (type.includes('listing') || type.includes('property')) return Building2;
-  return Home;
+function getNotifStyle(type = '') {
+  if (type.includes('message') || type.includes('chat')) {
+    return { Icon: MessageSquare, bg: 'bg-[#EBF4FE]', color: 'text-[#137AE5]' };
+  }
+  if (type.includes('connection')) {
+    return { Icon: UserCheck, bg: 'bg-[#E8F8F0]', color: 'text-[#13A161]' };
+  }
+  if (type.includes('listing') || type.includes('property')) {
+    return { Icon: Building2, bg: 'bg-[#E8F8F0]', color: 'text-[#13A161]' };
+  }
+  return { Icon: Home, bg: 'bg-[#EBF4FE]', color: 'text-[#137AE5]' };
 }
 
 export function NotificationsPage() {
@@ -70,7 +76,7 @@ export function NotificationsPage() {
           <button
             type="button"
             onClick={handleMarkAllRead}
-            className="inline-flex items-center gap-1 text-xs font-bold text-[#0D9458]"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#137AE5]"
           >
             <CheckCheck className="h-3.5 w-3.5" /> Mark all read
           </button>
@@ -95,7 +101,7 @@ export function NotificationsPage() {
       ) : (
         <div className="space-y-2.5">
           {notifications.map((n) => {
-            const Icon = getNotifIcon(n.type);
+            const { Icon, bg, color } = getNotifStyle(n.type);
             return (
               <button
                 key={n._id}
@@ -104,10 +110,12 @@ export function NotificationsPage() {
                 className={`flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left shadow-sm transition active:scale-[0.99] dark:border-slate-800 dark:bg-slate-900 ${
                   n.isRead
                     ? 'border-slate-100 bg-white'
-                    : 'border-emerald-200 bg-[#F3FBF6]'
+                    : 'border-blue-100 bg-[#F4F8FE]'
                 }`}
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F7EF] text-[#0D9458] dark:bg-emerald-950/60">
+                <div
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${bg} ${color}`}
+                >
                   <Icon className="h-5 w-5" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -122,7 +130,7 @@ export function NotificationsPage() {
                   <span className="text-[11px] font-medium text-slate-400">
                     {formatRelativeShort(n.createdAt)}
                   </span>
-                  {!n.isRead && <span className="h-2 w-2 rounded-full bg-[#0D9458]" />}
+                  {!n.isRead && <span className="h-2 w-2 rounded-full bg-[#137AE5]" />}
                 </div>
               </button>
             );

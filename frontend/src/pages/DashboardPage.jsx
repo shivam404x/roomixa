@@ -217,7 +217,7 @@ export function DashboardPage() {
           className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)] dark:border-slate-800 dark:bg-slate-900"
         >
           <div className="flex min-w-0 items-center gap-3.5">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0D9458] text-base font-extrabold text-white shadow-sm">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#137AE5] text-base font-extrabold text-white shadow-sm">
               {user?.avatar && !avatarFailed ? (
                 <img
                   src={resolveMediaUrl(user.avatar)}
@@ -235,7 +235,7 @@ export function DashboardPage() {
                   {user?.fullName || 'ROOMIXA Member'}
                 </h1>
                 {user?.verificationStatus === 'verified' || user?.isStudentVerified ? (
-                  <BadgeCheck className="h-4.5 w-4.5 shrink-0 text-[#0D9458]" />
+                  <BadgeCheck className="h-4.5 w-4.5 shrink-0 text-[#137AE5]" />
                 ) : null}
               </div>
               <p className="mt-0.5 truncate text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -249,10 +249,10 @@ export function DashboardPage() {
         {/* My Posts Mint Strip */}
         <Link
           to="/my-transfers"
-          className="flex items-center justify-between rounded-2xl bg-[#E8F7EF] px-4 py-3.5 transition active:scale-[0.99] dark:bg-emerald-950/50"
+          className="flex items-center justify-between rounded-2xl bg-[#E8F8F0] px-4 py-3.5 transition active:scale-[0.99] dark:bg-emerald-950/50"
         >
           <div className="flex items-center gap-2.5">
-            <ArrowRightLeft className="h-4.5 w-4.5 text-[#0D9458] dark:text-emerald-400" />
+            <ArrowRightLeft className="h-4.5 w-4.5 text-[#13A161] dark:text-emerald-400" />
             <span className="text-sm font-extrabold text-slate-900 dark:text-white">
               My Posts
             </span>
@@ -273,7 +273,7 @@ export function DashboardPage() {
               return (
                 <Link key={item.label} to={item.to} className={rowClass}>
                   <span className="flex items-center gap-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
-                    <Icon className="h-4.5 w-4.5 text-[#0D9458]" strokeWidth={1.9} />
+                    <Icon className="h-4.5 w-4.5 text-[#137AE5]" strokeWidth={1.9} />
                     {item.label}
                   </span>
                   <ChevronRight className="h-4 w-4 text-slate-400" />
@@ -284,7 +284,7 @@ export function DashboardPage() {
             return (
               <button key={item.label} type="button" onClick={item.onClick} className={rowClass}>
                 <span className="flex items-center gap-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
-                  <Icon className="h-4.5 w-4.5 text-[#0D9458]" strokeWidth={1.9} />
+                  <Icon className="h-4.5 w-4.5 text-[#137AE5]" strokeWidth={1.9} />
                   {item.label}
                 </span>
                 <ChevronRight className="h-4 w-4 text-slate-400" />

@@ -464,7 +464,7 @@ export function FindFlatmatesPage() {
               type="button"
               onClick={() => setAppFiltersOpen(true)}
               aria-label="Open filters"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#0D9458] text-white shadow-sm"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#137AE5] text-white shadow-sm"
             >
               <SlidersHorizontal className="h-5 w-5" />
             </button>
@@ -481,7 +481,7 @@ export function FindFlatmatesPage() {
                   onClick={() => updateFilter('city', c)}
                   className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                     active
-                      ? 'bg-[#0D9458] text-white shadow-sm'
+                      ? 'bg-[#137AE5] text-white shadow-sm'
                       : 'border border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
                   }`}
                 >
@@ -498,7 +498,7 @@ export function FindFlatmatesPage() {
                 onClick={handleExploreAllSocieties}
                 className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition ${
                   !filters.societyName
-                    ? 'bg-[#E8F7EF] text-[#0D9458]'
+                    ? 'bg-[#EBF4FE] text-[#137AE5]'
                     : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
                 }`}
               >
@@ -515,7 +515,7 @@ export function FindFlatmatesPage() {
                     onClick={() => handleSelectSocietyCard(soc)}
                     className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition ${
                       isSelected
-                        ? 'bg-[#0D9458] text-white'
+                        ? 'bg-[#137AE5] text-white'
                         : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
                     }`}
                   >
@@ -527,7 +527,7 @@ export function FindFlatmatesPage() {
           )}
 
           {/* Compact Post / Manage My Need Row */}
-          <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#E8F7EF] px-3.5 py-2.5 dark:bg-emerald-950/50">
+          <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#EBF4FE] px-3.5 py-2.5 dark:bg-blue-950/50">
             <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
               {user?.onboardingCompleted ? 'Your roommate post is live' : 'Need a roommate?'}
             </span>
@@ -535,7 +535,7 @@ export function FindFlatmatesPage() {
               <button
                 type="button"
                 onClick={openPostNeedModal}
-                className="inline-flex items-center gap-1 rounded-full bg-[#0D9458] px-3 py-1 text-[11px] font-bold text-white"
+                className="inline-flex items-center gap-1 rounded-full bg-[#137AE5] px-3 py-1 text-[11px] font-bold text-white"
               >
                 <PlusCircle className="h-3 w-3" />
                 {user?.onboardingCompleted ? 'Edit' : 'Post Need'}

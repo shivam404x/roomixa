@@ -2,9 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useGoogleLogin } from '@react-oauth/google';
 import {
-  Home,
   Mail,
-  Phone,
   Lock,
   User,
   GraduationCap,
@@ -316,66 +314,13 @@ export function AuthPage({ mode: propMode, onSkipWelcome }) {
     );
   }
 
-  if (isApp && mode === 'welcome') {
-    return (
-      <div className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-md flex-col justify-center px-6 py-8 text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#0D9458] text-white shadow-md">
-          <Home className="h-8 w-8" strokeWidth={2.3} />
-        </div>
-        <p className="mt-3 text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-          ROOM<span className="text-[#0D9458]">IXA</span>
-        </p>
-
-        <h1 className="mt-8 text-2xl font-extrabold text-slate-900 dark:text-white">
-          Welcome Back!
-        </h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Find your perfect roommate
-        </p>
-
-        <div className="mt-8 space-y-3">
-          <button
-            type="button"
-            onClick={() => setMode('login')}
-            className="w-full rounded-2xl bg-[#0D9458] py-3.5 text-sm font-bold text-white shadow-sm active:scale-[0.99]"
-          >
-            Login
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('signup')}
-            className="w-full rounded-2xl border border-[#0D9458]/40 bg-white py-3.5 text-sm font-bold text-[#0D9458] dark:bg-slate-900"
-          >
-            Sign Up
-          </button>
-        </div>
-
-        {GOOGLE_CLIENT_ID && !isCapacitorShell && (
-          <div className="mt-6">
-            <div className="relative mb-3 flex items-center justify-center">
-              <div className="w-full border-t border-slate-200 dark:border-slate-800" />
-              <span className="bg-[#F7F9FA] px-2.5 text-[11px] font-semibold text-slate-400 dark:bg-slate-950">
-                Or
-              </span>
-            </div>
-            <ConfiguredGoogleButton
-              onAccessToken={handleGoogleAccessToken}
-              onError={(msg) => toast.error(msg)}
-              disabled={Boolean(socialLoading)}
-            />
-          </div>
-        )}
-      </div>
-    );
-  }
-
   const handleAppleClick = () => {
     toast.info('Sign in with Apple is available on iOS. Please use Email/Phone or Google here.');
   };
 
   if (mode === 'welcome') {
     return (
-      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center bg-white px-6 py-10 text-center dark:bg-slate-950">
+      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center bg-gradient-to-b from-[#EAF3FE] via-[#F7FAFF] to-white px-6 py-10 text-center dark:from-slate-900 dark:via-slate-950 dark:to-slate-950">
         <RoomixaLogo size="lg" showText centered />
 
         <h1 className="mt-8 text-2xl font-extrabold text-slate-900 dark:text-white">
@@ -389,14 +334,14 @@ export function AuthPage({ mode: propMode, onSkipWelcome }) {
           <button
             type="button"
             onClick={() => navigate('/login')}
-            className="w-full rounded-2xl bg-[#0D9458] py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.99] hover:bg-[#0A7B48]"
+            className="w-full rounded-2xl bg-[#137AE5] py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.99] hover:bg-[#0D67C8]"
           >
             Login
           </button>
           <button
             type="button"
             onClick={() => navigate('/signup')}
-            className="w-full rounded-2xl border border-slate-200 bg-white py-3.5 text-sm font-bold text-slate-800 shadow-sm transition hover:border-[#0D9458] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className="w-full rounded-2xl border border-slate-200 bg-white py-3.5 text-sm font-bold text-slate-800 shadow-sm transition hover:border-[#137AE5] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
           >
             Sign Up
           </button>
@@ -405,11 +350,11 @@ export function AuthPage({ mode: propMode, onSkipWelcome }) {
         <div className="mt-7">
           <div className="relative mb-4 flex items-center justify-center">
             <div className="w-full border-t border-slate-200 dark:border-slate-800" />
-            <span className="bg-white px-3 text-[11px] font-semibold text-slate-400 dark:bg-slate-950">
-              Or Continue with
+            <span className="bg-[#F9FBFF] px-3 text-[11px] font-semibold text-slate-400 dark:bg-slate-950">
+              or Continue with
             </span>
           </div>
-          <div className="flex items-center justify-center gap-3">
+          <div className="flex items-center justify-center gap-4">
             {GOOGLE_CLIENT_ID && !isCapacitorShell ? (
               <GoogleIconButton
                 compact
@@ -422,7 +367,7 @@ export function AuthPage({ mode: propMode, onSkipWelcome }) {
                 type="button"
                 onClick={() => navigate('/login')}
                 aria-label="Continue with Google"
-                className="flex h-12 flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800"
+                className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800"
               >
                 <GoogleIcon />
               </button>
@@ -431,7 +376,7 @@ export function AuthPage({ mode: propMode, onSkipWelcome }) {
               type="button"
               onClick={handleAppleClick}
               aria-label="Continue with Apple"
-              className="flex h-12 flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             >
               <AppleIcon />
             </button>
@@ -442,7 +387,7 @@ export function AuthPage({ mode: propMode, onSkipWelcome }) {
           <button
             type="button"
             onClick={onSkipWelcome}
-            className="mt-7 text-xs font-bold text-[#0D9458] hover:underline"
+            className="mt-7 text-xs font-bold text-[#137AE5] hover:underline"
           >
             Explore ROOMIXA without login →
           </button>
@@ -453,9 +398,9 @@ export function AuthPage({ mode: propMode, onSkipWelcome }) {
 
   if (isApp) {
     return (
-      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center bg-white px-6 py-8 dark:bg-slate-950">
+      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center bg-gradient-to-b from-[#EAF3FE] via-[#F7FAFF] to-white px-6 py-8 dark:from-slate-900 dark:via-slate-950 dark:to-slate-950">
         <div className="flex flex-col items-center text-center">
-          <RoomixaLogo size="lg" showText={false} centered />
+          <RoomixaLogo size="lg" showText centered />
           <h1 className="mt-4 text-2xl font-extrabold text-slate-900 dark:text-white">
             {mode === 'signup' && 'Create Account'}
             {mode === 'login' && 'Login'}
@@ -483,14 +428,14 @@ export function AuthPage({ mode: propMode, onSkipWelcome }) {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Full Name"
-                className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-sm font-medium focus:border-[#0D9458] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm font-medium shadow-sm focus:border-[#137AE5] focus:outline-none dark:border-slate-700 dark:bg-slate-800"
               />
             </div>
           )}
 
           {mode !== 'reset' &&
             (appChannel === 'phone' && mode !== 'forgot' ? (
-              <div className="flex items-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 focus-within:border-[#0D9458] focus-within:bg-white dark:border-slate-700 dark:bg-slate-800">
+              <div className="flex items-center overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm focus-within:border-[#137AE5] dark:border-slate-700 dark:bg-slate-800">
                 <span className="border-r border-slate-200 px-3 py-3 text-xs font-extrabold text-slate-600 dark:border-slate-700 dark:text-slate-300">
                   +91
                 </span>
@@ -513,8 +458,8 @@ export function AuthPage({ mode: propMode, onSkipWelcome }) {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder={mode === 'login' ? 'Email Address or Phone' : 'Email Address'}
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-sm font-medium focus:border-[#0D9458] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                  placeholder={mode === 'login' ? 'Email Address' : 'Email Address'}
+                  className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm font-medium shadow-sm focus:border-[#137AE5] focus:outline-none dark:border-slate-700 dark:bg-slate-800"
                 />
               </div>
             ))}
@@ -530,7 +475,7 @@ export function AuthPage({ mode: propMode, onSkipWelcome }) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={mode === 'reset' ? 'New Password' : 'Password'}
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-sm font-medium focus:border-[#0D9458] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                  className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm font-medium shadow-sm focus:border-[#137AE5] focus:outline-none dark:border-slate-700 dark:bg-slate-800"
                 />
               </div>
               {mode === 'login' && (
@@ -538,13 +483,13 @@ export function AuthPage({ mode: propMode, onSkipWelcome }) {
                   <button
                     type="button"
                     onClick={() => setAppChannel((c) => (c === 'gmail' ? 'phone' : 'gmail'))}
-                    className="text-[11px] font-semibold text-slate-500 hover:text-[#0D9458]"
+                    className="text-[11px] font-semibold text-slate-500 hover:text-[#137AE5]"
                   >
                     {appChannel === 'gmail' ? 'Use Phone Number' : 'Use Email Address'}
                   </button>
                   <Link
                     to="/forgot-password"
-                    className="text-[11px] font-bold text-[#0D9458]"
+                    className="text-[11px] font-bold text-[#137AE5]"
                   >
                     Forgot Password?
                   </Link>
@@ -562,14 +507,14 @@ export function AuthPage({ mode: propMode, onSkipWelcome }) {
                   value={college}
                   onChange={(e) => setCollege(e.target.value)}
                   placeholder="College / University"
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-sm font-medium focus:border-[#0D9458] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                  className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm font-medium shadow-sm focus:border-[#137AE5] focus:outline-none dark:border-slate-700 dark:bg-slate-800"
                 />
               </div>
               <div className="text-right">
                 <button
                   type="button"
                   onClick={() => setAppChannel((c) => (c === 'gmail' ? 'phone' : 'gmail'))}
-                  className="text-[11px] font-semibold text-slate-500 hover:text-[#0D9458]"
+                  className="text-[11px] font-semibold text-slate-500 hover:text-[#137AE5]"
                 >
                   {appChannel === 'gmail' ? 'Sign up with Phone Number instead' : 'Sign up with Email instead'}
                 </button>
@@ -580,7 +525,7 @@ export function AuthPage({ mode: propMode, onSkipWelcome }) {
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0D9458] py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.99] disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#137AE5] py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.99] hover:bg-[#0D67C8] disabled:opacity-60"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
             {mode === 'signup' && 'Sign Up'}
@@ -594,11 +539,11 @@ export function AuthPage({ mode: propMode, onSkipWelcome }) {
           <div className="mt-6">
             <div className="relative mb-4 flex items-center justify-center">
               <div className="w-full border-t border-slate-200 dark:border-slate-800" />
-              <span className="bg-white px-3 text-[11px] font-semibold text-slate-400 dark:bg-slate-950">
-                Or Continue with
+              <span className="bg-[#FAFBFD] px-3 text-[11px] font-semibold text-slate-400 dark:bg-slate-950">
+                or Continue with
               </span>
             </div>
-            <div className="flex items-center justify-center gap-3">
+            <div className="flex items-center justify-center gap-4">
               {GOOGLE_CLIENT_ID && !isCapacitorShell ? (
                 <GoogleIconButton
                   compact
@@ -615,7 +560,7 @@ export function AuthPage({ mode: propMode, onSkipWelcome }) {
                     )
                   }
                   aria-label="Continue with Google"
-                  className="flex h-12 flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800"
+                  className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800"
                 >
                   <GoogleIcon />
                 </button>
@@ -624,7 +569,7 @@ export function AuthPage({ mode: propMode, onSkipWelcome }) {
                 type="button"
                 onClick={handleAppleClick}
                 aria-label="Continue with Apple"
-                className="flex h-12 flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               >
                 <AppleIcon />
               </button>
@@ -639,7 +584,7 @@ export function AuthPage({ mode: propMode, onSkipWelcome }) {
               <button
                 type="button"
                 onClick={() => setMode('login')}
-                className="font-bold text-[#0D9458]"
+                className="font-bold text-[#137AE5]"
               >
                 Login
               </button>
@@ -650,13 +595,13 @@ export function AuthPage({ mode: propMode, onSkipWelcome }) {
               <button
                 type="button"
                 onClick={() => setMode('signup')}
-                className="font-bold text-[#0D9458]"
+                className="font-bold text-[#137AE5]"
               >
                 Sign Up
               </button>
             </>
           ) : (
-            <Link to="/login" className="font-bold text-[#0D9458]">
+            <Link to="/login" className="font-bold text-[#137AE5]">
               Back to Login
             </Link>
           )}

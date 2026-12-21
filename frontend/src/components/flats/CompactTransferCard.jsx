@@ -63,13 +63,11 @@ export function CompactTransferCard({ property, variant = 'view' }) {
           type="button"
           onClick={handleSave}
           aria-label="Save room"
-          className={`absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full shadow-sm transition ${
-            isSaved
-              ? 'bg-[#0D9458] text-white'
-              : 'bg-white/95 text-slate-600 hover:text-[#0D9458]'
+          className={`absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/95 shadow-sm transition ${
+            isSaved ? 'text-rose-500' : 'text-slate-600 hover:text-rose-500'
           }`}
         >
-          <Heart className={`h-3.5 w-3.5 ${isSaved ? 'fill-current' : ''}`} />
+          <Heart className={`h-3.5 w-3.5 ${isSaved ? 'fill-rose-500 text-rose-500' : ''}`} />
         </button>
       </div>
 
@@ -80,7 +78,7 @@ export function CompactTransferCard({ property, variant = 'view' }) {
             {heading}
           </h3>
           <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-500 dark:text-slate-400">
-            <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
+            <MapPin className="h-3 w-3 shrink-0 text-[#13A161]" />
             <span className="truncate">
               {locationLabel}
               {distanceLabel ? ` • ${distanceLabel}` : ''}
@@ -91,15 +89,15 @@ export function CompactTransferCard({ property, variant = 'view' }) {
         <div className="mt-3 flex items-center justify-between gap-2">
           <p className="text-sm font-extrabold text-slate-900 dark:text-white">
             {formatINR(property.monthlyRent)}{' '}
-            <span className="text-xs font-semibold text-slate-500">/-mo</span>
+            <span className="text-xs font-semibold text-slate-500">/ mo</span>
           </p>
 
           {variant === 'arrow' ? (
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0D9458] text-white shadow-sm">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#137AE5] text-white shadow-sm">
               <ArrowRight className="h-4 w-4" />
             </span>
           ) : (
-            <span className="shrink-0 rounded-full bg-[#0D9458] px-4 py-1.5 text-xs font-bold text-white shadow-sm">
+            <span className="shrink-0 rounded-full bg-[#137AE5] px-4 py-1.5 text-xs font-bold text-white shadow-sm">
               View
             </span>
           )}

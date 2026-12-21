@@ -65,13 +65,13 @@ export function NearbyTransfersPage() {
       {/* Location + Change Bar */}
       <div className="mt-2.5 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-200">
-          <MapPin className="h-4 w-4 shrink-0 text-[#0D9458]" />
+          <MapPin className="h-4 w-4 shrink-0 text-[#13A161]" />
           <span className="truncate">{city}</span>
         </div>
         <button
           type="button"
           onClick={() => setCityModalOpen(true)}
-          className="shrink-0 rounded-full border border-[#0D9458]/40 bg-white px-4 py-1 text-xs font-bold text-[#0D9458] transition hover:bg-[#E8F7EF] dark:bg-slate-900"
+          className="shrink-0 rounded-full border border-[#137AE5]/40 bg-white px-4 py-1 text-xs font-bold text-[#137AE5] transition hover:bg-[#EBF4FE] dark:bg-slate-900"
         >
           Change
         </button>
@@ -91,7 +91,7 @@ export function NearbyTransfersPage() {
             </p>
             <Link
               to="/room-transfer?post=1"
-              className="mt-3 inline-block rounded-full bg-[#0D9458] px-5 py-2 text-xs font-bold text-white"
+              className="mt-3 inline-block rounded-full bg-[#137AE5] px-5 py-2 text-xs font-bold text-white"
             >
               Post Room Transfer
             </Link>
@@ -114,7 +114,7 @@ export function NearbyTransfersPage() {
             type="button"
             onClick={handleUseGps}
             disabled={gpsState === 'loading'}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#E8F7EF] py-2.5 text-xs font-bold text-[#0D9458]"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#EBF4FE] py-2.5 text-xs font-bold text-[#137AE5]"
           >
             {gpsState === 'loading' ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -135,7 +135,7 @@ export function NearbyTransfersPage() {
                 }}
                 className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
                   city === c
-                    ? 'border-[#0D9458] bg-[#E8F7EF] text-[#0D9458]'
+                    ? 'border-[#137AE5] bg-[#EBF4FE] text-[#137AE5]'
                     : 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
                 }`}
               >

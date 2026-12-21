@@ -132,7 +132,7 @@ export function Navbar() {
     const hasCustomAvatar = Boolean(user?.avatar) && !avatarFailed;
 
     return (
-      <header className="sticky top-0 z-40 bg-[#F7F9FA]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md dark:bg-slate-950/95">
+      <header className="sticky top-0 z-40 bg-[#F5F8FC]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md dark:bg-slate-950/95">
         <div className="mx-auto flex h-14 max-w-2xl items-center justify-between gap-2 px-4">
           {showBack ? (
             <button
@@ -153,7 +153,13 @@ export function Navbar() {
                 className="h-8 w-8 object-contain"
               />
               <span className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
-                {getAppScreenTitle(location.pathname)}
+                {location.pathname === '/' ? (
+                  <>
+                    ROOM<span className="text-[#137AE5]">IXA</span>
+                  </>
+                ) : (
+                  getAppScreenTitle(location.pathname)
+                )}
               </span>
             </Link>
           )}
@@ -188,7 +194,7 @@ export function Navbar() {
             {user ? (
               <Link
                 to="/dashboard"
-                className="ml-1 flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#0D9458] text-xs font-extrabold text-white shadow-sm"
+                className="ml-1 flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#137AE5] text-xs font-extrabold text-white shadow-sm"
                 title={user.fullName}
               >
                 {hasCustomAvatar ? (
@@ -205,7 +211,7 @@ export function Navbar() {
             ) : (
               <Link
                 to="/login"
-                className="ml-1 rounded-full bg-[#0D9458] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm"
+                className="ml-1 rounded-full bg-[#137AE5] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm"
               >
                 Login
               </Link>

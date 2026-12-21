@@ -156,7 +156,7 @@ export function FlatmateProfilePage() {
                 aria-label="Save roommate"
                 className={`flex h-8 w-8 items-center justify-center rounded-full border ${
                   isSaved
-                    ? 'border-[#0D9458] bg-[#E8F7EF] text-[#0D9458]'
+                    ? 'border-[#137AE5] bg-[#EBF4FE] text-[#137AE5]'
                     : 'border-slate-200 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-800'
                 }`}
               >
@@ -213,7 +213,7 @@ export function FlatmateProfilePage() {
                   profile.fullName || 'U'
                 )}&background=0D9458&color=fff&size=200`;
               }}
-              className="h-24 w-24 rounded-full object-cover ring-4 ring-[#E8F7EF]"
+              className="h-24 w-24 rounded-full object-cover ring-4 ring-[#EBF4FE]"
             />
 
             <div className="mt-3 flex items-center gap-1.5">
@@ -221,7 +221,7 @@ export function FlatmateProfilePage() {
                 {profile.fullName}
               </h1>
               {profile.verificationStatus === 'verified' && (
-                <BadgeCheck className="h-4.5 w-4.5 text-[#0D9458]" />
+                <BadgeCheck className="h-4.5 w-4.5 text-[#137AE5]" />
               )}
             </div>
 
@@ -257,14 +257,14 @@ export function FlatmateProfilePage() {
 
             <div className="mt-4 space-y-2 text-xs text-slate-700 dark:text-slate-200">
               <p className="flex items-center gap-2">
-                <Search className="h-3.5 w-3.5 text-[#0D9458]" />
+                <Search className="h-3.5 w-3.5 text-[#137AE5]" />
                 <span>
                   <span className="font-bold">Looking for:</span>{' '}
                   {profile.lookingFor || profile.roomSharingPreference || 'Roommate'}
                 </span>
               </p>
               <p className="flex items-center gap-2">
-                <MapPin className="h-3.5 w-3.5 text-[#0D9458]" />
+                <MapPin className="h-3.5 w-3.5 text-[#137AE5]" />
                 <span>
                   <span className="font-bold">Location:</span>{' '}
                   {[profile.societyName, profile.locality || profile.sector, profile.city]
@@ -274,7 +274,7 @@ export function FlatmateProfilePage() {
               </p>
               {profile.hobbies?.length > 0 && (
                 <p className="flex items-center gap-2">
-                  <Heart className="h-3.5 w-3.5 text-[#0D9458]" />
+                  <Heart className="h-3.5 w-3.5 text-[#13A161]" />
                   <span>
                     <span className="font-bold">Hobbies:</span> {profile.hobbies.join(', ')}
                   </span>
@@ -288,7 +288,7 @@ export function FlatmateProfilePage() {
             {isSelf ? (
               <Link
                 to="/edit-profile"
-                className="flex w-full items-center justify-center rounded-2xl bg-[#0D9458] py-3 text-sm font-bold text-white"
+                className="flex w-full items-center justify-center rounded-2xl bg-[#137AE5] py-3 text-sm font-bold text-white"
               >
                 Edit Profile
               </Link>
@@ -296,19 +296,19 @@ export function FlatmateProfilePage() {
               <button
                 type="button"
                 onClick={handleStartChat}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0D9458] py-3 text-sm font-bold text-white shadow-sm"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#137AE5] py-3 text-sm font-bold text-white shadow-sm"
               >
                 <MessageSquare className="h-4 w-4" /> Chat Now
               </button>
             ) : connectionStatus === 'pending_sent' ? (
               <div className="flex gap-2">
-                <span className="flex flex-1 items-center justify-center rounded-2xl bg-[#E8F7EF] py-3 text-xs font-bold text-[#0D9458]">
+                <span className="flex flex-1 items-center justify-center rounded-2xl bg-[#EBF4FE] py-3 text-xs font-bold text-[#137AE5]">
                   Request Sent
                 </span>
                 <button
                   type="button"
                   onClick={handleStartChat}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#0D9458] py-3 text-xs font-bold text-white"
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#137AE5] py-3 text-xs font-bold text-white"
                 >
                   <MessageSquare className="h-4 w-4" /> Message
                 </button>
@@ -317,7 +317,7 @@ export function FlatmateProfilePage() {
               <button
                 type="button"
                 onClick={() => (user ? setConnectOpen(true) : navigate('/login'))}
-                className="flex w-full items-center justify-center rounded-2xl bg-[#0D9458] py-3 text-sm font-bold text-white shadow-sm active:scale-[0.99]"
+                className="flex w-full items-center justify-center rounded-2xl bg-[#137AE5] py-3 text-sm font-bold text-white shadow-sm active:scale-[0.99]"
               >
                 Connect
               </button>
@@ -339,7 +339,7 @@ export function FlatmateProfilePage() {
             />
             <button
               type="submit"
-              className="w-full rounded-xl bg-[#0D9458] py-2.5 text-sm font-bold text-white"
+              className="w-full rounded-xl bg-[#137AE5] py-2.5 text-sm font-bold text-white"
             >
               Send Request
             </button>

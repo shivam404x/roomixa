@@ -85,13 +85,13 @@ export function HelpSupportPage({ initialSection = 'menu' }) {
         <button
           type="button"
           onClick={() => setSection('menu')}
-          className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#0D9458]"
+          className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#137AE5]"
         >
           <ArrowLeft className="h-4 w-4" /> Back to Support
         </button>
 
         <div className="rounded-3xl border border-slate-100 bg-white p-6 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E8F7EF] text-[#0D9458]">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EBF4FE] text-[#137AE5]">
             <FileText className="h-6 w-6" />
           </div>
           <h1 className="mt-3 text-lg font-extrabold text-slate-900 dark:text-white">
@@ -123,14 +123,14 @@ export function HelpSupportPage({ initialSection = 'menu' }) {
         <button
           type="button"
           onClick={() => setSection('menu')}
-          className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#0D9458]"
+          className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#137AE5]"
         >
           <ArrowLeft className="h-4 w-4" /> Back to Support
         </button>
 
         <div className="rounded-3xl border border-slate-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-2.5">
-            <ShieldCheck className="h-6 w-6 text-[#0D9458]" />
+            <ShieldCheck className="h-6 w-6 text-[#137AE5]" />
             <h1 className="text-lg font-extrabold text-slate-900 dark:text-white">
               Privacy Policy
             </h1>
@@ -157,7 +157,7 @@ export function HelpSupportPage({ initialSection = 'menu' }) {
         <button
           type="button"
           onClick={() => setSection('menu')}
-          className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#0D9458]"
+          className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#137AE5]"
         >
           <ArrowLeft className="h-4 w-4" /> Back to Support
         </button>
@@ -179,7 +179,7 @@ export function HelpSupportPage({ initialSection = 'menu' }) {
         <button
           type="button"
           onClick={() => setSection('menu')}
-          className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#0D9458]"
+          className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#137AE5]"
         >
           <ArrowLeft className="h-4 w-4" /> Back to Support
         </button>
@@ -196,7 +196,7 @@ export function HelpSupportPage({ initialSection = 'menu' }) {
               >
                 <span>{item.q}</span>
                 <ChevronDown
-                  className={`h-4 w-4 shrink-0 text-[#0D9458] transition ${
+                  className={`h-4 w-4 shrink-0 text-[#137AE5] transition ${
                     openFaq === idx ? 'rotate-180' : ''
                   }`}
                 />
@@ -219,7 +219,7 @@ export function HelpSupportPage({ initialSection = 'menu' }) {
         <button
           type="button"
           onClick={() => setSection('menu')}
-          className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#0D9458]"
+          className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#137AE5]"
         >
           <ArrowLeft className="h-4 w-4" /> Back to Support
         </button>
@@ -229,7 +229,7 @@ export function HelpSupportPage({ initialSection = 'menu' }) {
             {section === 'contact' ? 'Contact Support' : 'Report a Problem'}
           </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Email: <span className="font-bold text-[#0D9458]">support@roomixa.in</span>
+            Email: <span className="font-bold text-[#137AE5]">support@roomixa.in</span>
           </p>
 
           <form onSubmit={handleSubmitProblem} className="mt-4 space-y-3">
@@ -249,12 +249,12 @@ export function HelpSupportPage({ initialSection = 'menu' }) {
               value={details}
               onChange={(e) => setDetails(e.target.value)}
               placeholder="Describe what happened..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm focus:border-[#0D9458] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm focus:border-[#137AE5] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
             />
             <button
               type="submit"
               disabled={submitting}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0D9458] py-3 text-sm font-bold text-white shadow-sm disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#137AE5] py-3 text-sm font-bold text-white shadow-sm disabled:opacity-60"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               Submit Message
@@ -287,7 +287,7 @@ export function HelpSupportPage({ initialSection = 'menu' }) {
               className="flex w-full items-center justify-between px-4 py-4 text-left transition active:bg-slate-50 dark:active:bg-slate-800/60"
             >
               <span className="flex items-center gap-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
-                <Icon className="h-4.5 w-4.5 text-[#0D9458]" strokeWidth={1.9} />
+                <Icon className="h-4.5 w-4.5 text-[#137AE5]" strokeWidth={1.9} />
                 {row.label}
               </span>
               <ChevronRight className="h-4 w-4 text-slate-400" />

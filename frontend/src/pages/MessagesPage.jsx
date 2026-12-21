@@ -351,7 +351,7 @@ export function MessagesPage() {
                 onClick={() => setAppTab('messages')}
                 className={`border-b-2 py-3 text-sm font-bold transition ${
                   appTab === 'messages'
-                    ? 'border-[#0D9458] text-[#0D9458] dark:text-emerald-400'
+                    ? 'border-[#137AE5] text-[#137AE5] dark:text-blue-400'
                     : 'border-transparent text-slate-500 dark:text-slate-400'
                 }`}
               >
@@ -362,7 +362,7 @@ export function MessagesPage() {
                 onClick={() => setAppTab('requests')}
                 className={`flex items-center justify-center gap-1.5 border-b-2 py-3 text-sm font-bold transition ${
                   appTab === 'requests'
-                    ? 'border-[#0D9458] text-[#0D9458] dark:text-emerald-400'
+                    ? 'border-[#137AE5] text-[#137AE5] dark:text-blue-400'
                     : 'border-transparent text-slate-500 dark:text-slate-400'
                 }`}
               >
@@ -385,7 +385,7 @@ export function MessagesPage() {
                     </p>
                     <Link
                       to="/roommates"
-                      className="mt-4 rounded-full bg-[#0D9458] px-5 py-2 text-xs font-bold text-white"
+                      className="mt-4 rounded-full bg-[#137AE5] px-5 py-2 text-xs font-bold text-white"
                     >
                       Find Roommates
                     </Link>
@@ -410,19 +410,19 @@ export function MessagesPage() {
                                 resolveMediaUrl(conv.otherUser?.avatar) ||
                                 `https://ui-avatars.com/api/?name=${encodeURIComponent(
                                   conv.otherUser?.fullName || 'U'
-                                )}&background=0D9458&color=fff`
+                                )}&background=137AE5&color=fff`
                               }
                               alt={conv.otherUser?.fullName}
                               onError={(e) => {
                                 e.currentTarget.onerror = null;
                                 e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
                                   conv.otherUser?.fullName || 'U'
-                                )}&background=0D9458&color=fff`;
+                                )}&background=137AE5&color=fff`;
                               }}
                               className="h-12 w-12 rounded-full object-cover"
                             />
                             {isOnline && (
-                              <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-[#0D9458] dark:border-slate-900" />
+                              <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-[#13A161] dark:border-slate-900" />
                             )}
                           </div>
 
@@ -443,7 +443,7 @@ export function MessagesPage() {
                                 </span>
                               )}
                               {conv.unreadCount > 0 && (
-                                <span className="flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#0D9458] px-1 text-[10px] font-extrabold text-white">
+                                <span className="flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#137AE5] px-1 text-[10px] font-extrabold text-white">
                                   {conv.unreadCount}
                                 </span>
                               )}
@@ -466,7 +466,7 @@ export function MessagesPage() {
                     </p>
                     <Link
                       to="/connections"
-                      className="mt-3 inline-block text-xs font-bold text-[#0D9458]"
+                      className="mt-3 inline-block text-xs font-bold text-[#137AE5]"
                     >
                       View all connections →
                     </Link>
@@ -477,48 +477,50 @@ export function MessagesPage() {
                     return (
                       <div
                         key={conn._id}
-                        className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                        className="rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
                       >
-                        <Link
-                          to={`/roommates/${person?._id}`}
-                          className="flex min-w-0 items-center gap-3"
-                        >
-                          <img
-                            src={
-                              resolveMediaUrl(person?.avatar) ||
-                              `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                                person?.fullName || 'U'
-                              )}&background=0D9458&color=fff`
-                            }
-                            alt={person?.fullName}
-                            className="h-11 w-11 shrink-0 rounded-full object-cover"
-                          />
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
+                        <div className="flex items-center gap-3">
+                          <Link to={`/roommates/${person?._id}`} className="shrink-0">
+                            <img
+                              src={
+                                resolveMediaUrl(person?.avatar) ||
+                                `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                                  person?.fullName || 'U'
+                                )}&background=137AE5&color=fff`
+                              }
+                              alt={person?.fullName}
+                              className="h-12 w-12 rounded-full object-cover"
+                            />
+                          </Link>
+                          <div className="min-w-0 flex-1">
+                            <Link
+                              to={`/roommates/${person?._id}`}
+                              className="block truncate text-sm font-extrabold text-slate-900 dark:text-white"
+                            >
                               {person?.fullName}
-                            </p>
+                            </Link>
                             <p className="truncate text-xs text-slate-500">
-                              {person?.city || 'Wants to connect'}
+                              {person?.course || person?.city || 'Member'}
+                            </p>
+                            <p className="mt-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                              Wants to be your roommate
                             </p>
                           </div>
-                        </Link>
-
-                        <div className="flex shrink-0 items-center gap-1.5">
+                        </div>
+                        <div className="mt-3 grid grid-cols-2 gap-2">
                           <button
                             type="button"
                             onClick={() => handleRequestAction(conn._id, 'accept')}
-                            aria-label="Accept request"
-                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0D9458] text-white shadow-sm"
+                            className="rounded-full bg-[#13A161] py-2 text-xs font-bold text-white shadow-sm"
                           >
-                            <Check className="h-4 w-4" />
+                            Accept
                           </button>
                           <button
                             type="button"
                             onClick={() => handleRequestAction(conn._id, 'reject')}
-                            aria-label="Decline request"
-                            className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-800"
+                            className="rounded-full bg-slate-100 py-2 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
                           >
-                            <X className="h-4 w-4" />
+                            Decline
                           </button>
                         </div>
                       </div>
@@ -551,7 +553,7 @@ export function MessagesPage() {
                       resolveMediaUrl(activeConv.otherUser?.avatar) ||
                       `https://ui-avatars.com/api/?name=${encodeURIComponent(
                         activeConv.otherUser?.fullName || 'U'
-                      )}&background=059669&color=fff`
+                      )}&background=137AE5&color=fff`
                     }
                     alt={activeConv.otherUser?.fullName}
                     className="h-9 w-9 shrink-0 rounded-full object-cover"
@@ -560,7 +562,7 @@ export function MessagesPage() {
                     <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
                       {activeConv.otherUser?.fullName}
                     </p>
-                    <p className="truncate text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                    <p className="truncate text-[11px] font-medium text-[#13A161]">
                       {typingUser
                         ? 'typing...'
                         : onlineUsers.includes(activeConv.otherUser?._id)
@@ -575,7 +577,7 @@ export function MessagesPage() {
                 <button
                   type="button"
                   onClick={openShareDetailsModal}
-                  className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1.5 text-[11px] font-bold text-brand-700 dark:bg-brand-950/60 dark:text-brand-300"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#EBF4FE] px-2.5 py-1.5 text-[11px] font-bold text-[#137AE5] dark:bg-blue-950/60 dark:text-blue-300"
                 >
                   <UserCheck className="h-3.5 w-3.5" /> Details
                 </button>
@@ -643,7 +645,7 @@ export function MessagesPage() {
                           className="h-28 w-full object-cover"
                         />
                         <div className="p-2.5">
-                          <p className="text-[11px] font-bold text-brand-600">
+                          <p className="text-[11px] font-bold text-[#137AE5]">
                             {formatINR(m.sharedProperty.monthlyRent)}/mo
                           </p>
                           <p className="line-clamp-1 text-xs font-bold text-slate-900 dark:text-white">
@@ -655,7 +657,7 @@ export function MessagesPage() {
                       <div
                         className={`max-w-[80%] whitespace-pre-line rounded-2xl px-3.5 py-2 text-sm leading-snug ${
                           isMine
-                            ? 'rounded-br-sm bg-brand-600 text-white'
+                            ? 'rounded-br-sm bg-[#137AE5] text-white'
                             : 'rounded-bl-sm border border-slate-200/80 bg-white text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100'
                         }`}
                       >
@@ -717,12 +719,12 @@ export function MessagesPage() {
                 value={text}
                 onChange={(e) => handleTyping(e.target.value)}
                 placeholder="Message..."
-                className="flex-1 rounded-full border border-slate-200 bg-slate-100 px-4 py-2.5 text-sm focus:border-brand-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                className="flex-1 rounded-full border border-slate-200 bg-slate-100 px-4 py-2.5 text-sm focus:border-[#137AE5] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800"
               />
               <button
                 type="submit"
                 disabled={!text.trim()}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white shadow-sm disabled:opacity-50"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#137AE5] text-white shadow-sm disabled:opacity-50"
                 aria-label="Send message"
               >
                 <Send className="h-4 w-4" />

@@ -135,7 +135,7 @@ export function AdminDashboardPage() {
     return (
       <div className="mx-auto max-w-2xl space-y-4 px-4 pb-8 pt-2">
         {/* Emerald Admin Banner + 4 KPI Tiles */}
-        <div className="rounded-3xl bg-[#0D9458] p-4 text-white shadow-sm">
+        <div className="rounded-3xl bg-[#0F965D] p-4 text-white shadow-sm">
           <div className="flex items-center justify-between">
             <h1 className="text-base font-extrabold">Admin Dashboard</h1>
             <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold">
@@ -155,7 +155,7 @@ export function AdminDashboardPage() {
                   className="rounded-2xl bg-white p-2.5 text-center text-slate-900"
                 >
                   <p className="text-[10px] font-bold text-slate-500">{kpi.label}</p>
-                  <p className="mt-0.5 text-base font-extrabold text-[#0D9458]">{kpi.val}</p>
+                  <p className="mt-0.5 text-base font-extrabold text-slate-900">{kpi.val}</p>
                 </div>
               ))}
             </div>
@@ -176,7 +176,7 @@ export function AdminDashboardPage() {
               onClick={() => setTab(t.key)}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold ${
                 tab === t.key
-                  ? 'bg-[#0D9458] text-white'
+                  ? 'bg-[#137AE5] text-white'
                   : 'border border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
               }`}
             >
@@ -208,7 +208,7 @@ export function AdminDashboardPage() {
                   <button
                     type="button"
                     onClick={() => handleReportAction(r._id, 'resolved')}
-                    className="shrink-0 rounded-full bg-[#0D9458] px-3.5 py-1.5 text-xs font-bold text-white"
+                    className="shrink-0 rounded-full bg-[#137AE5] px-3.5 py-1.5 text-xs font-bold text-white"
                   >
                     Resolve
                   </button>
@@ -228,7 +228,7 @@ export function AdminDashboardPage() {
                       resolveMediaUrl(u.avatar) ||
                       `https://ui-avatars.com/api/?name=${encodeURIComponent(
                         u.fullName || 'U'
-                      )}&background=0D9458&color=fff`
+                      )}&background=137AE5&color=fff`
                     }
                     alt={u.fullName}
                     className="h-10 w-10 shrink-0 rounded-full object-cover"
@@ -250,7 +250,7 @@ export function AdminDashboardPage() {
                         u.verificationStatus === 'verified' ? 'unverified' : 'verified',
                     })
                   }
-                  className="shrink-0 rounded-full bg-[#E8F7EF] px-3 py-1 text-[11px] font-bold text-[#0D9458]"
+                  className="shrink-0 rounded-full bg-[#EBF4FE] px-3 py-1 text-[11px] font-bold text-[#137AE5]"
                 >
                   {u.verificationStatus === 'verified' ? 'Verified' : 'Verify'}
                 </button>
@@ -303,7 +303,7 @@ export function AdminDashboardPage() {
                   <button
                     type="button"
                     onClick={() => handleVerificationReview(v._id, 'approved')}
-                    className="shrink-0 rounded-full bg-[#0D9458] px-3.5 py-1.5 text-xs font-bold text-white"
+                    className="shrink-0 rounded-full bg-[#137AE5] px-3.5 py-1.5 text-xs font-bold text-white"
                   >
                     Approve
                   </button>

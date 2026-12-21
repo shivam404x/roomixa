@@ -13,6 +13,12 @@ export function RoomixaLogo({
   };
   const s = sizes[size] || sizes.md;
 
+  const wordmark = (
+    <>
+      ROOM<span className="text-[#137AE5]">IXA</span>
+    </>
+  );
+
   if (centered) {
     return (
       <div className={`flex flex-col items-center text-center ${className}`}>
@@ -25,11 +31,11 @@ export function RoomixaLogo({
           <span
             className={`mt-2 font-extrabold tracking-tight text-slate-900 dark:text-white ${s.title}`}
           >
-            ROOMIXA
+            {wordmark}
           </span>
         )}
         {showTagline && (
-          <span className={`mt-1 font-medium text-slate-500 dark:text-slate-400 ${s.tag}`}>
+          <span className={`mt-1 font-medium text-slate-600 dark:text-slate-400 ${s.tag}`}>
             Find &bull; Connect &bull; Share
           </span>
         )}
@@ -38,7 +44,7 @@ export function RoomixaLogo({
   }
 
   return (
-    <div className={`inline-flex items-center gap-2.5 ${className}`}>
+    <div className={`inline-flex items-center gap-2 ${className}`}>
       <img
         src="/roomixa-logo.png"
         alt="ROOMIXA official logo"
@@ -50,7 +56,7 @@ export function RoomixaLogo({
             <span
               className={`font-extrabold leading-none tracking-tight text-slate-900 dark:text-white ${s.title}`}
             >
-              ROOMIXA
+              {wordmark}
             </span>
           )}
           {showTagline && (

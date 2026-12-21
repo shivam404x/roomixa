@@ -85,7 +85,7 @@ export function MobileAppHome({
         </p>
       </div>
 
-      {/* Search Bar + Green Filter Trigger */}
+      {/* Search Bar + Blue Filter Button */}
       <form onSubmit={handleSearch} className="flex items-center gap-2.5">
         <div className="flex flex-1 items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-white px-3.5 py-2.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)] dark:border-slate-800 dark:bg-slate-900">
           <Search className="h-4.5 w-4.5 shrink-0 text-slate-400" />
@@ -100,14 +100,14 @@ export function MobileAppHome({
           type="button"
           onClick={() => setFiltersOpen(true)}
           aria-label="Open filters"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#0D9458] text-white shadow-sm transition active:scale-95 hover:bg-[#0A7B48]"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#137AE5] text-white shadow-sm transition active:scale-95 hover:bg-[#0D67C8]"
         >
           <SlidersHorizontal className="h-5 w-5" />
         </button>
       </form>
 
       {/* 3 City Pills */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+      <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
         {QUICK_CITIES.map((c) => {
           const active = city === c;
           return (
@@ -117,53 +117,47 @@ export function MobileAppHome({
               onClick={() => setCity(active ? 'All' : c)}
               className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                 active
-                  ? 'border-[#0D9458] bg-[#E8F7EF] text-[#0D9458] dark:bg-emerald-950/50 dark:text-emerald-300'
+                  ? 'border-[#137AE5] bg-[#EBF4FE] text-[#137AE5] dark:bg-sky-950/50 dark:text-sky-300'
                   : 'border-slate-200/90 bg-white text-slate-700 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
               }`}
             >
-              <MapPin className="h-3 w-3 text-[#0D9458]" />
+              <MapPin className="h-3 w-3 text-[#13A161]" />
               {c}
             </button>
           );
         })}
       </div>
 
-      {/* 2 Soft Mint Gradient Action Cards */}
+      {/* 2 Soft Tinted Action Cards */}
       <div className="grid grid-cols-2 gap-3">
         <Link
           to={city !== 'All' ? `/roommates?city=${encodeURIComponent(city)}` : '/roommates'}
-          className="flex min-h-[144px] flex-col justify-between rounded-2xl border border-emerald-100/90 bg-gradient-to-b from-[#E5F6EC] to-[#F5FCF8] p-4 shadow-[0_2px_12px_-4px_rgba(13,148,88,0.12)] transition active:scale-[0.98] dark:border-emerald-900/60 dark:from-emerald-950/50 dark:to-slate-900"
+          className="flex min-h-[140px] flex-col justify-between rounded-2xl border border-blue-100/90 bg-gradient-to-b from-[#EBF4FE] to-[#F7FBFF] p-4 shadow-[0_2px_12px_-4px_rgba(19,122,229,0.12)] transition active:scale-[0.98] dark:border-sky-900/60 dark:from-sky-950/50 dark:to-slate-900"
         >
-          <Users className="h-6 w-6 text-[#0D9458] dark:text-emerald-400" strokeWidth={2.1} />
-          <div className="mt-3">
+          <Users className="mx-auto h-7 w-7 text-[#13A161] dark:text-emerald-400" strokeWidth={2.1} />
+          <div className="mt-3 text-center">
             <p className="text-[15px] font-extrabold leading-snug text-slate-900 dark:text-white">
-              Find
-              <br />
-              Roommates
+              Find Roommates
             </p>
-            <div className="mt-2 flex items-center justify-between">
-              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                Match &amp; Chat
-              </span>
-              <ArrowRight className="h-4 w-4 text-[#0D9458] dark:text-emerald-400" />
+            <div className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 dark:text-slate-400">
+              <span>Match &amp; Chat</span>
+              <ArrowRight className="h-3.5 w-3.5 text-[#137AE5]" />
             </div>
           </div>
         </Link>
 
         <Link
           to={city !== 'All' ? `/room-transfer?city=${encodeURIComponent(city)}` : '/room-transfer'}
-          className="flex min-h-[144px] flex-col justify-between rounded-2xl border border-emerald-100/90 bg-gradient-to-b from-[#E5F6EC] to-[#F5FCF8] p-4 shadow-[0_2px_12px_-4px_rgba(13,148,88,0.12)] transition active:scale-[0.98] dark:border-emerald-900/60 dark:from-emerald-950/50 dark:to-slate-900"
+          className="flex min-h-[140px] flex-col justify-between rounded-2xl border border-emerald-100/90 bg-gradient-to-b from-[#E8F8F0] to-[#F6FCF9] p-4 shadow-[0_2px_12px_-4px_rgba(19,161,97,0.12)] transition active:scale-[0.98] dark:border-emerald-900/60 dark:from-emerald-950/50 dark:to-slate-900"
         >
-          <ArrowRightLeft className="h-6 w-6 text-[#0D9458] dark:text-emerald-400" strokeWidth={2.1} />
-          <div className="mt-3">
+          <ArrowRightLeft className="mx-auto h-7 w-7 text-[#13A161] dark:text-emerald-400" strokeWidth={2.1} />
+          <div className="mt-3 text-center">
             <p className="text-[15px] font-extrabold leading-snug text-slate-900 dark:text-white">
               Room Transfer
             </p>
-            <div className="mt-2 flex items-center justify-between">
-              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                Zero Brokerage
-              </span>
-              <ArrowRight className="h-4 w-4 text-[#0D9458] dark:text-emerald-400" />
+            <div className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 dark:text-slate-400">
+              <span>Zero Brokerage</span>
+              <ArrowRight className="h-3.5 w-3.5 text-[#137AE5]" />
             </div>
           </div>
         </Link>
@@ -177,7 +171,7 @@ export function MobileAppHome({
           </h2>
           <Link
             to="/roommates"
-            className="text-xs font-bold text-[#0D9458] hover:opacity-80"
+            className="text-xs font-bold text-[#137AE5] hover:opacity-80"
           >
             See all &gt;
           </Link>
@@ -203,7 +197,7 @@ export function MobileAppHome({
                     onClick={(e) => toggleSocietyLike(e, soc.name)}
                     aria-label={`Save ${soc.name}`}
                     className={`absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full shadow-sm transition ${
-                      liked ? 'bg-[#0D9458] text-white' : 'bg-white/95 text-slate-600'
+                      liked ? 'bg-rose-500 text-white' : 'bg-white/95 text-slate-600'
                     }`}
                   >
                     <Heart className={`h-3.5 w-3.5 ${liked ? 'fill-current' : ''}`} />
@@ -214,7 +208,7 @@ export function MobileAppHome({
                     {soc.name}
                   </p>
                   <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-medium text-slate-500">
-                    <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
+                    <MapPin className="h-3 w-3 shrink-0 text-[#13A161]" />
                     {soc.city}
                   </p>
                 </div>

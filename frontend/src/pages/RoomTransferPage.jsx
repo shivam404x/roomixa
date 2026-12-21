@@ -237,11 +237,11 @@ export function RoomTransferPage() {
               className="h-full w-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
-            <span className="absolute right-3 top-3 rounded-full bg-[#0D9458] px-3 py-1 text-[11px] font-bold text-white shadow-sm">
+            <span className="absolute right-3 top-3 rounded-full bg-[#13A161] px-3 py-1 text-[11px] font-bold text-white shadow-sm">
               Zero Broker
             </span>
             <div className="absolute bottom-3.5 left-4">
-              <h2 className="text-lg font-extrabold text-white">Room Transfers</h2>
+              <h2 className="text-lg font-extrabold text-white">Room Transfer</h2>
               <p className="text-xs font-semibold text-white/90">₹1,500+</p>
             </div>
             <button
@@ -260,10 +260,10 @@ export function RoomTransferPage() {
             <div className="mt-2 flex items-center justify-between gap-2">
               <div className="no-scrollbar flex items-center gap-2 overflow-x-auto">
                 {[
-                  { value: '1', label: '1 km' },
-                  { value: '3', label: '3 km' },
-                  { value: '5', label: '5 km' },
-                  { value: '10', label: '10 km' },
+                  { value: '1', label: '1km' },
+                  { value: '3', label: '3km' },
+                  { value: '5', label: '5km' },
+                  { value: '10', label: '10km' },
                 ].map((r) => {
                   const active = String(filters.radiusKm) === r.value;
                   return (
@@ -273,7 +273,7 @@ export function RoomTransferPage() {
                       onClick={() => updateFilter('radiusKm', active ? '' : r.value)}
                       className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                         active
-                          ? 'bg-[#0D9458] text-white shadow-sm'
+                          ? 'bg-[#137AE5] text-white shadow-sm'
                           : 'border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
                       }`}
                     >
@@ -291,7 +291,7 @@ export function RoomTransferPage() {
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
               >
                 {gpsState === 'loading' ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#0D9458]" />
+                  <Loader2 className="h-4 w-4 animate-spin text-[#137AE5]" />
                 ) : (
                   <LocateFixed className="h-4 w-4 text-slate-600 dark:text-slate-300" />
                 )}
@@ -304,7 +304,7 @@ export function RoomTransferPage() {
                 onClick={() => setAppFiltersOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-5 py-1.5 text-xs font-bold text-slate-800 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
               >
-                <SlidersHorizontal className="h-3.5 w-3.5 text-[#0D9458]" />
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[#137AE5]" />
                 Filters
               </button>
             </div>
@@ -325,7 +325,7 @@ export function RoomTransferPage() {
                 action={
                   <button
                     onClick={resetFilters}
-                    className="rounded-full bg-[#0D9458] px-5 py-2 text-xs font-bold text-white"
+                    className="rounded-full bg-[#137AE5] px-5 py-2 text-xs font-bold text-white"
                   >
                     Show All
                   </button>

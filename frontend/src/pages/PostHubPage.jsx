@@ -122,7 +122,7 @@ export function PostHubPage() {
           onClick={() => setTab('room')}
           className={`border-b-2 py-3 text-sm font-bold transition ${
             tab === 'room'
-              ? 'border-[#0D9458] text-[#0D9458]'
+              ? 'border-[#137AE5] text-[#137AE5]'
               : 'border-transparent text-slate-500'
           }`}
         >
@@ -133,7 +133,7 @@ export function PostHubPage() {
           onClick={() => setTab('need')}
           className={`border-b-2 py-3 text-sm font-bold transition ${
             tab === 'need'
-              ? 'border-[#0D9458] text-[#0D9458]'
+              ? 'border-[#137AE5] text-[#137AE5]'
               : 'border-transparent text-slate-500'
           }`}
         >
@@ -258,7 +258,7 @@ export function PostHubPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0D9458] py-3.5 text-sm font-bold text-white shadow-sm disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#137AE5] py-3.5 text-sm font-bold text-white shadow-sm disabled:opacity-60"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               Post Room Transfer
@@ -332,7 +332,7 @@ export function PostHubPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0D9458] py-3.5 text-sm font-bold text-white shadow-sm disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#137AE5] py-3.5 text-sm font-bold text-white shadow-sm disabled:opacity-60"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               Post Roommate Need
